@@ -1,16 +1,21 @@
 /* ==========================================================
    CRT BOOT SEQUENCE ORCHESTRATOR — STORYBOARD 1–5
    Coordinated order:
-     1. Four alternating split-screen transitions (B -> W -> B -> W)
+     1. Four alternating blast-door split transitions:
+          01 Black -> UP / DOWN
+          02 White -> LEFT / RIGHT
+          03 Black -> UP / DOWN
+          04 White -> LEFT / RIGHT
      2. Pure white background + deep red technical grid reveal
      3. Moving red signal lines & subtle red dust particles
-     4. Exact anime character emerging from bottom center
-     5. Independent hair breeze, minimal hand/cloak sway, breathing & white smoke
-     6. Semi-transparent red & black glass HUD digital expand & settle
+     4. Exact HD anime character emerging from bottom center
+     5. Independent hair breeze, cloak sway, breathing & white smoke
+     6. Semi-transparent red & black glass HUD expand & settle
      7. Pixelated PORTFOLIO heading pixel-reveal + RGB glitch
      8. ENTER and BACK navigation options interactive
      9. Continuous controlled CRT flicker & signal tears
-   Uses GSAP timeline when loaded, with automatic native fallback.
+   Includes synthesized Web Audio API retro CRT sound effects
+   with an SFX ON/OFF toggle button (zero external audio files).
    ========================================================== */
 
 (function () {
@@ -28,13 +33,19 @@
     const titleEl = document.getElementById('intro-title');
     const actionsEl = document.getElementById('intro-actions');
     const shutter = document.getElementById('intro-shutter');
-    const shutterTop = document.getElementById('shutter-top');
-    const shutterBottom = document.getElementById('shutter-bottom');
+    const shutterA = document.getElementById('shutter-top');
+    const shutterB = document.getElementById('shutter-bottom');
     const shutterSeam = document.getElementById('shutter-seam');
+    const shutterCenter = document.getElementById('shutter-center-hud');
+    const shutterIndex = document.getElementById('shutter-index');
+    const shutterStatus = document.getElementById('shutter-status');
+    const shutterLabelA = document.getElementById('shutter-label-a');
+    const shutterLabelB = document.getElementById('shutter-label-b');
     const glitchBar = document.getElementById('intro-glitch-bar');
     const enterBtn = document.getElementById('intro-enter-btn');
     const backBtn = document.getElementById('intro-back-btn');
     const skipBtn = document.getElementById('intro-skip-btn');
+    const sfxBtn = document.getElementById('intro-sfx-btn');
     const standby = document.getElementById('intro-standby');
     const rebootBtn = document.getElementById('intro-reboot-btn');
     const replayBtn = document.getElementById('replay-intro-btn');
@@ -47,6 +58,180 @@
     let smokeRaf = 0;
     let active = true;
     let parallax = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    // ==========================================================
+    // WEB AUDIO API RETRO CRT / GAMING SOUND EFFECTS
+    // ==========================================================
+    let audioCtx = null;
+    let sfxEnabled = true;
+
+    function getAudioCtx() {
+        if (!sfxEnabled) return null;
+        if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            try {
+                audioCtx = new Ctx();
+            } catch (_) {
+                return null;
+            }
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+        return audioCtx.state === 'running' ? audioCtx : null;
+    }
+
+    // Unlock audio cleanly on first user gesture
+    function unlockAudio() {
+        if (!sfxEnabled) return;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) {
+            try {
+                audioCtx = new Ctx();
+            } catch (_) {
+                return;
+            }
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+    }
+    window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    window.addEventListener('keydown', unlockAudio, { once: true, passive: true });
+
+    const crtAudio = {
+        playShutter(stepIdx) {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            // Low mechanical thump (ascending pitch per step)
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            const base = 78 + stepIdx * 18;
+            osc.frequency.setValueAtTime(base * 1.4, now);
+            osc.frequency.exponentialRampToValueAtTime(base * 0.45, now + 0.24);
+            gain.gain.setValueAtTime(0.085, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(520, now);
+            osc.connect(filter).connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.3);
+
+            // Brief metallic air whoosh
+            const len = Math.floor(ctx.sampleRate * 0.22);
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+            const noise = ctx.createBufferSource();
+            noise.buffer = buf;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(900 + stepIdx * 320, now);
+            bp.Q.value = 1.6;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.055, now);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            noise.connect(bp).connect(ng).connect(ctx.destination);
+            noise.start(now);
+        },
+        playGridOnline() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(660, now + 0.35);
+            gain.gain.setValueAtTime(0.04, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.45);
+        },
+        playGlitchTick() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(1180 + Math.random() * 440, now);
+            osc.frequency.exponentialRampToValueAtTime(340, now + 0.055);
+            gain.gain.setValueAtTime(0.028, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.065);
+        },
+        playHover() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(640, now);
+            osc.frequency.setValueAtTime(920, now + 0.03);
+            gain.gain.setValueAtTime(0.035, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.085);
+        },
+        playEnter() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(92, now + 0.38);
+            gain.gain.setValueAtTime(0.075, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(2200, now);
+            lp.frequency.exponentialRampToValueAtTime(180, now + 0.4);
+            osc.connect(lp).connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.44);
+        },
+        playStandby() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(180, now + 0.25);
+            gain.gain.setValueAtTime(0.045, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.3);
+        }
+    };
+
+    if (sfxBtn) {
+        sfxBtn.addEventListener('click', () => {
+            sfxEnabled = !sfxEnabled;
+            sfxBtn.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+            sfxBtn.setAttribute('aria-pressed', String(sfxEnabled));
+            sfxBtn.classList.toggle('is-muted', !sfxEnabled);
+            if (sfxEnabled) {
+                unlockAudio();
+                crtAudio.playHover();
+            }
+        });
+    }
 
     function clearTimers() {
         sequenceTimers.forEach((id) => clearTimeout(id));
@@ -126,11 +311,7 @@
     }
 
     // ==========================================================
-    // CHARACTER CANVAS: Layered Independent Motion
-    //   - Hair (upper region): subtle natural breeze sway
-    //   - Hand/Face: minimal micro-settle preserving original pose
-    //   - Cloak/Clothing (lower sides): gentle secondary motion
-    //   - Body: subtle idle breathing vertical rise
+    // CHARACTER CANVAS: HD Layered Independent Motion
     // ==========================================================
     const charImg = new Image();
     charImg.src = 'assets/intro-character.png';
@@ -140,7 +321,7 @@
         const ctx = charCanvas.getContext('2d');
         const cw = charCanvas.width;
         const ch = charCanvas.height;
-        const strips = 48;
+        const strips = 54;
         const sh = ch / strips;
         let t = 0;
 
@@ -157,27 +338,23 @@
                 const ih = charImg.naturalHeight;
                 const srcSh = ih / strips;
 
-                // Breathing idle float & delicate mouse parallax
                 const breathY = prefersReducedMotion ? 0 : Math.sin(t * 1.1) * 3.2;
                 const parX = parallax.x * 16;
                 const parY = parallax.y * 8;
 
                 for (let i = 0; i < strips; i++) {
-                    const yNorm = i / (strips - 1); // 0 = top of hood/hair, 1 = bottom cloak
+                    const yNorm = i / (strips - 1);
                     let dx = 0;
                     if (!prefersReducedMotion) {
-                        // Subtle hair breeze on upper third (hood & white hair strands)
                         if (yNorm > 0.08 && yNorm < 0.42) {
                             const hairMask = Math.sin(((yNorm - 0.08) / 0.34) * Math.PI);
                             dx += Math.sin(t * 1.45 + yNorm * 7.5) * 1.85 * hairMask;
                         }
-                        // Minimal secondary cloth motion on lower tattered cloak
                         if (yNorm > 0.56) {
                             const clothMask = (yNorm - 0.56) / 0.44;
                             dx += Math.sin(t * 1.05 - yNorm * 5.2) * 2.4 * clothMask;
                         }
                     }
-                    // Tiny horizontal breathing scale across torso keeps hand pose rock solid
                     const breathScale = prefersReducedMotion ? 1 : 1 + Math.sin(t * 1.1) * 0.0045 * Math.sin(yNorm * Math.PI);
                     const drawW = cw * breathScale;
                     const drawX = (cw - drawW) * 0.5 + dx + parX;
@@ -236,7 +413,6 @@
             if (!active) return;
             ctx.clearRect(0, 0, w, h);
 
-            // Base mist bed hugging lower edge (Storyboard 4 look)
             const mist = ctx.createLinearGradient(0, h * 0.68, 0, h);
             mist.addColorStop(0, 'rgba(255, 255, 255, 0)');
             mist.addColorStop(1, 'rgba(255, 255, 255, 0.72)');
@@ -285,6 +461,7 @@
                 glitchBar.classList.remove('flash');
                 void glitchBar.offsetWidth;
                 glitchBar.classList.add('flash');
+                if (Math.random() < 0.35) crtAudio.playGlitchTick();
             }
             if (Math.random() < 0.28 && hud && hud.classList.contains('is-interactive')) {
                 hud.classList.remove('glitch-jolt');
@@ -295,49 +472,77 @@
     }
 
     // ==========================================================
-    // STEP 1: FOUR ALTERNATING SPLIT-SCREEN WINDOW TRANSITIONS
-    //   1. Black  2. White  3. Black  4. White (~0.95s each)
+    // STEP 1: FOUR ALTERNATING SPLIT-SCREEN BLAST-DOOR SHUTTERS
+    //   01 Black -> UP / DOWN     (BOOT)
+    //   02 White -> LEFT / RIGHT  (SYNC)
+    //   03 Black -> UP / DOWN     (LINK)
+    //   04 White -> LEFT / RIGHT  (ONLINE)
     // ==========================================================
     function runFourShutters(onComplete) {
-        const panels = ['#000000', '#ffffff', '#000000', '#ffffff'];
+        const steps = [
+            { theme: 'black', dir: 'vertical',   idx: '01 / 04', status: 'BOOT',   a: 'SYS // INIT',      b: 'AXIS :: Y-SPLIT',  nextBg: '#f8f6f4' },
+            { theme: 'white', dir: 'horizontal', idx: '02 / 04', status: 'SYNC',   a: 'GRID // CALIBR',   b: 'AXIS :: X-SPLIT',  nextBg: '#050203' },
+            { theme: 'black', dir: 'vertical',   idx: '03 / 04', status: 'LINK',   a: 'SIGNAL // LOCK',   b: 'AXIS :: Y-SPLIT',  nextBg: '#f8f6f4' },
+            { theme: 'white', dir: 'horizontal', idx: '04 / 04', status: 'ONLINE', a: 'CRT // READY',     b: 'AXIS :: X-SPLIT',  nextBg: '#ffffff' }
+        ];
         let step = 0;
 
         function nextShutter() {
             if (!active) return;
-            if (step >= panels.length) {
+            if (step >= steps.length) {
                 shutter.style.display = 'none';
                 onComplete();
                 return;
             }
-            const color = panels[step];
-            const nextBg = step < panels.length - 1 ? panels[step + 1] : '#ffffff';
-            introRoot.style.background = nextBg;
-            shutterTop.style.background = color;
-            shutterBottom.style.background = color;
+            const cfg = steps[step];
+            const isHoriz = cfg.dir === 'horizontal';
+            introRoot.style.background = cfg.nextBg;
 
-            // Reset halves closed
-            shutterTop.style.transition = 'none';
-            shutterBottom.style.transition = 'none';
-            shutterTop.style.transform = 'translateY(0%)';
-            shutterBottom.style.transform = 'translateY(0%)';
+            shutter.classList.toggle('mode-vertical', !isHoriz);
+            shutter.classList.toggle('mode-horizontal', isHoriz);
+            shutter.classList.toggle('theme-white', cfg.theme === 'white');
+
+            if (shutterIndex) shutterIndex.textContent = cfg.idx;
+            if (shutterStatus) shutterStatus.textContent = cfg.status;
+            if (shutterLabelA) shutterLabelA.textContent = cfg.a;
+            if (shutterLabelB) shutterLabelB.textContent = cfg.b;
+
+            // Reset blast doors closed & centered badge visible
+            shutterA.style.transition = 'none';
+            shutterB.style.transition = 'none';
+            shutterA.style.transform = isHoriz ? 'translateX(0%)' : 'translateY(0%)';
+            shutterB.style.transform = isHoriz ? 'translateX(0%)' : 'translateY(0%)';
             shutterSeam.style.opacity = '0';
-            shutterSeam.style.background = color === '#000000' ? '#ff1738' : '#111111';
+            if (shutterCenter) {
+                shutterCenter.style.opacity = '1';
+                shutterCenter.style.transform = 'translate(-50%, -50%) scale(1)';
+            }
 
-            void shutterTop.offsetWidth;
+            void shutterA.offsetWidth;
 
-            // Brief mechanical split-seam flash before separating (~0.52s hold, ~0.42s split = ~0.94s per panel)
+            // Hold ~0.48s -> laser seam flash -> split open up/down or left/right (~0.44s)
             after(480, () => {
                 if (!active) return;
-                shutterSeam.style.opacity = '0.9';
-                after(60, () => {
+                shutterSeam.style.opacity = '0.95';
+                crtAudio.playShutter(step);
+                if (shutterCenter) {
+                    shutterCenter.style.opacity = '0';
+                    shutterCenter.style.transform = 'translate(-50%, -50%) scale(1.12)';
+                }
+                after(70, () => {
                     if (!active) return;
-                    shutterTop.style.transition = 'transform 0.42s cubic-bezier(0.76, 0, 0.24, 1)';
-                    shutterBottom.style.transition = 'transform 0.42s cubic-bezier(0.76, 0, 0.24, 1)';
-                    shutterTop.style.transform = 'translateY(-102%)';
-                    shutterBottom.style.transform = 'translateY(102%)';
+                    shutterA.style.transition = 'transform 0.44s cubic-bezier(0.76, 0, 0.24, 1)';
+                    shutterB.style.transition = 'transform 0.44s cubic-bezier(0.76, 0, 0.24, 1)';
+                    if (isHoriz) {
+                        shutterA.style.transform = 'translateX(-104%)';
+                        shutterB.style.transform = 'translateX(104%)';
+                    } else {
+                        shutterA.style.transform = 'translateY(-104%)';
+                        shutterB.style.transform = 'translateY(104%)';
+                    }
                     shutterSeam.style.opacity = '0';
                     step += 1;
-                    after(430, nextShutter);
+                    after(450, nextShutter);
                 });
             });
         }
@@ -376,7 +581,8 @@
             return;
         }
 
-        // Orchestrate phases 2 -> 9 smoothly (GSAP if loaded, else crisp CSS/JS)
+        crtAudio.playGridOnline();
+
         if (window.gsap) {
             charWrap.style.transform = '';
             charWrap.classList.remove('is-emerged');
@@ -389,11 +595,15 @@
               .add(() => {
                   charWrap.classList.add('is-emerged');
               }, '-=0.18')
-              .to(hud, { opacity: 1, scaleX: 1.02, scaleY: 0.14, duration: 0.18, ease: 'steps(3)' }, '+=1.05')
+              .to(hud, {
+                  opacity: 1, scaleX: 1.02, scaleY: 0.14, duration: 0.18, ease: 'steps(3)',
+                  onStart: () => crtAudio.playGlitchTick()
+              }, '+=1.05')
               .to(hud, { scaleX: 1, scaleY: 1, duration: 0.36, ease: 'back.out(1.25)' })
               .add(() => {
                   hud.classList.add('is-interactive', 'is-crt-live');
                   if (titleEl) titleEl.classList.add('is-revealing');
+                  crtAudio.playGlitchTick();
               })
               .to(titleWrap, { opacity: 1, duration: 0.25, ease: 'power1.out' }, '-=0.05')
               .to(actionsEl, { opacity: 1, duration: 0.35, ease: 'power2.out' }, '+=0.3')
@@ -402,18 +612,16 @@
                   if (titleEl) titleEl.classList.remove('is-revealing');
               });
         } else {
-            // Native fallback matching exact storyboard pacing
             gridLines.style.transition = 'opacity 0.72s ease';
             gridLines.style.opacity = '1';
             charWrap.style.transform = '';
             void charWrap.offsetWidth;
-            after(220, () => {
-                charWrap.classList.add('is-emerged');
-            });
+            after(220, () => charWrap.classList.add('is-emerged'));
             after(1420, () => {
                 hud.style.transition = 'opacity 0.18s steps(3), transform 0.2s steps(3)';
                 hud.style.opacity = '1';
                 hud.style.transform = 'scaleX(1.02) scaleY(0.14)';
+                crtAudio.playGlitchTick();
             });
             after(1620, () => {
                 hud.style.transition = 'transform 0.36s cubic-bezier(0.34, 1.4, 0.64, 1)';
@@ -424,6 +632,7 @@
                 titleWrap.style.transition = 'opacity 0.25s ease';
                 titleWrap.style.opacity = '1';
                 if (titleEl) titleEl.classList.add('is-revealing');
+                crtAudio.playGlitchTick();
             });
             after(2420, () => {
                 actionsEl.style.transition = 'opacity 0.35s ease';
@@ -458,13 +667,13 @@
             return;
         }
 
-        // Start 4 alternating Black/White split-screen transitions -> White Red Grid reveal
         runFourShutters(() => {
             showHudAndRevealFinal(false);
         });
     }
 
     function enterPortfolio() {
+        crtAudio.playEnter();
         clearTimers();
         introRoot.classList.add('is-exiting');
         document.body.classList.remove('intro-active');
@@ -480,7 +689,7 @@
     }
 
     function handleBack() {
-        // Navigate back if user arrived from a previous page; otherwise show CRT standby
+        crtAudio.playStandby();
         if (window.history.length > 1 && document.referrer && !document.referrer.startsWith(window.location.origin)) {
             window.history.back();
         } else {
@@ -488,17 +697,22 @@
         }
     }
 
+    // Arcade hover blips on HUD buttons
+    [enterBtn, backBtn, rebootBtn].forEach((btn) => {
+        if (btn) btn.addEventListener('mouseenter', () => crtAudio.playHover());
+    });
+
     if (enterBtn) enterBtn.addEventListener('click', enterPortfolio);
     if (backBtn) backBtn.addEventListener('click', handleBack);
     if (skipBtn) skipBtn.addEventListener('click', () => showHudAndRevealFinal(true));
     if (rebootBtn) rebootBtn.addEventListener('click', beginSequence);
     if (replayBtn) {
         replayBtn.addEventListener('click', () => {
+            crtAudio.playHover();
             window.scrollTo({ top: 0, behavior: 'auto' });
             beginSequence();
         });
     }
 
-    // Boot immediately on first load
     beginSequence();
 })();

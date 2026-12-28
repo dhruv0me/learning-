@@ -142,10 +142,28 @@
         <div class="intro-crt-overlay" aria-hidden="true"></div>
         <div class="intro-glitch-bar" id="intro-glitch-bar" aria-hidden="true"></div>
 
-        <!-- Layer 6: Four Alternating Split-Screen Shutters (Black/White/Black/White) -->
-        <div class="intro-shutter" id="intro-shutter" aria-hidden="true">
-            <div class="shutter-half shutter-top" id="shutter-top"></div>
-            <div class="shutter-half shutter-bottom" id="shutter-bottom"></div>
+        <!-- Layer 6: Four Alternating Split-Screen Shutters
+             1. Black UP/DOWN  2. White LEFT/RIGHT  3. Black UP/DOWN  4. White LEFT/RIGHT -->
+        <div class="intro-shutter mode-vertical" id="intro-shutter" aria-hidden="true">
+            <div class="shutter-half shutter-a" id="shutter-top">
+                <div class="shutter-grid"></div>
+                <div class="shutter-hazard"></div>
+                <span class="shutter-bracket sb-tl"></span>
+                <span class="shutter-bracket sb-tr"></span>
+                <span class="shutter-edge-tag" id="shutter-label-a">SYS // INIT</span>
+            </div>
+            <div class="shutter-half shutter-b" id="shutter-bottom">
+                <div class="shutter-grid"></div>
+                <div class="shutter-hazard"></div>
+                <span class="shutter-bracket sb-bl"></span>
+                <span class="shutter-bracket sb-br"></span>
+                <span class="shutter-edge-tag" id="shutter-label-b">MODE :: CRT_60HZ</span>
+            </div>
+            <div class="shutter-center-hud" id="shutter-center-hud">
+                <span class="shutter-crosshair"></span>
+                <span class="shutter-index" id="shutter-index">01 / 04</span>
+                <span class="shutter-status" id="shutter-status">BOOT</span>
+            </div>
             <div class="shutter-seam" id="shutter-seam"></div>
         </div>
 
@@ -156,7 +174,11 @@
             <button type="button" class="hud-btn hud-btn-primary" id="intro-reboot-btn">REBOOT</button>
         </div>
 
-        <button type="button" class="intro-skip" id="intro-skip-btn" aria-label="Skip opening animation">SKIP</button>
+        <div class="intro-controls-corner">
+            <button type="button" class="intro-ctrl-btn" id="intro-sfx-btn" aria-pressed="true"
+                aria-label="Toggle retro CRT sound effects">SFX: ON</button>
+            <button type="button" class="intro-skip" id="intro-skip-btn" aria-label="Skip opening animation">SKIP</button>
+        </div>
     </div>
 
     <!-- Full-Viewport Animated Moving Spider Lily Field Background -->

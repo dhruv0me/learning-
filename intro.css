@@ -613,40 +613,210 @@ body.intro-active {
 
 /* ==========================================================
    LAYER 6: FOUR ALTERNATING SPLIT-SCREEN SHUTTER TRANSITIONS
-   1. Black  2. White  3. Black  4. White (~1s each)
+   1. Black UP/DOWN  2. White LEFT/RIGHT  3. Black UP/DOWN  4. White LEFT/RIGHT
    ========================================================== */
 .intro-shutter {
     position: absolute;
     inset: 0;
     z-index: 12;
     pointer-events: none;
+    overflow: hidden;
 }
 
 .shutter-half {
     position: absolute;
-    left: 0;
-    width: 100%;
-    height: 50.5%;
-    background: #000000;
+    background: #050203;
+    color: #ffffff;
+    overflow: hidden;
     will-change: transform;
 }
 
-.shutter-top { top: 0; }
-.shutter-bottom { bottom: 0; }
+/* Vertical split mode (01 Black, 03 Black): UP / DOWN */
+.intro-shutter.mode-vertical .shutter-a {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 50.6%;
+    border-bottom: 2px solid #ff1738;
+}
 
-/* Brief crisp red/white separation beam right along the split edge */
+.intro-shutter.mode-vertical .shutter-b {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 50.6%;
+    border-top: 2px solid #ff1738;
+}
+
+/* Horizontal split mode (02 White, 04 White): LEFT / RIGHT */
+.intro-shutter.mode-horizontal .shutter-a {
+    top: 0;
+    left: 0;
+    width: 50.6%;
+    height: 100%;
+    border-right: 2px solid #c40020;
+}
+
+.intro-shutter.mode-horizontal .shutter-b {
+    top: 0;
+    right: 0;
+    width: 50.6%;
+    height: 100%;
+    border-left: 2px solid #c40020;
+}
+
+/* White shutter color theme */
+.intro-shutter.theme-white .shutter-half {
+    background: #f8f6f4;
+    color: #0e0608;
+}
+
+/* Fine technical ruler grid inside each shutter door */
+.shutter-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.24;
+    background-image:
+        linear-gradient(to right, #c40020 1px, transparent 1px),
+        linear-gradient(to bottom, #c40020 1px, transparent 1px);
+    background-size: 64px 64px;
+}
+
+.intro-shutter.theme-white .shutter-grid {
+    opacity: 0.16;
+}
+
+/* Diagonal retro-gaming hazard stripe right along the blast-door edge */
+.shutter-hazard {
+    position: absolute;
+    opacity: 0.72;
+    background: repeating-linear-gradient(
+        -45deg,
+        #c40020 0px,
+        #c40020 10px,
+        transparent 10px,
+        transparent 22px
+    );
+}
+
+.intro-shutter.mode-vertical .shutter-a .shutter-hazard { left: 0; right: 0; bottom: 0; height: 9px; }
+.intro-shutter.mode-vertical .shutter-b .shutter-hazard { left: 0; right: 0; top: 0; height: 9px; }
+.intro-shutter.mode-horizontal .shutter-a .shutter-hazard { top: 0; bottom: 0; right: 0; width: 9px; }
+.intro-shutter.mode-horizontal .shutter-b .shutter-hazard { top: 0; bottom: 0; left: 0; width: 9px; }
+
+/* Technical corner brackets on each door */
+.shutter-bracket {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-color: #ff1738;
+    border-style: solid;
+    opacity: 0.88;
+}
+.intro-shutter.theme-white .shutter-bracket { border-color: #9b0018; }
+.sb-tl { top: 26px; left: 26px; border-width: 2.5px 0 0 2.5px; }
+.sb-tr { top: 26px; right: 26px; border-width: 2.5px 2.5px 0 0; }
+.sb-bl { bottom: 26px; left: 26px; border-width: 0 0 2.5px 2.5px; }
+.sb-br { bottom: 26px; right: 26px; border-width: 0 2.5px 2.5px 0; }
+
+/* Subtle panel edge metadata */
+.shutter-edge-tag {
+    position: absolute;
+    font-family: var(--font-pixel-sm);
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    opacity: 0.82;
+}
+.intro-shutter.mode-vertical .shutter-a .shutter-edge-tag { top: 32px; left: 68px; }
+.intro-shutter.mode-vertical .shutter-b .shutter-edge-tag { bottom: 32px; left: 68px; }
+.intro-shutter.mode-horizontal .shutter-a .shutter-edge-tag { top: 32px; left: 68px; }
+.intro-shutter.mode-horizontal .shutter-b .shutter-edge-tag { bottom: 72px; right: 28px; }
+
+/* Center crosshair + bold step badge ("01 / 04 // BOOT") */
+.shutter-center-hud {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 14;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.95rem 1.85rem;
+    background: rgba(12, 3, 5, 0.92);
+    border: 1.8px solid #ff1738;
+    clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+    box-shadow: 0 0 28px rgba(255, 23, 56, 0.55);
+    transition: opacity 0.18s ease, transform 0.22s ease;
+}
+
+.intro-shutter.theme-white .shutter-center-hud {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: #9b0018;
+    box-shadow: 0 0 28px rgba(155, 0, 24, 0.35);
+}
+
+.shutter-crosshair {
+    width: 18px;
+    height: 18px;
+    position: relative;
+}
+.shutter-crosshair::before,
+.shutter-crosshair::after {
+    content: '';
+    position: absolute;
+    background: #ff1738;
+}
+.shutter-crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
+.shutter-crosshair::after { left: 8px; top: 0; width: 2px; height: 18px; }
+
+.shutter-index {
+    font-family: var(--font-pixel);
+    font-size: clamp(0.95rem, 2.2vw, 1.45rem);
+    letter-spacing: 0.16em;
+    color: #ff1738;
+}
+
+.intro-shutter.theme-white .shutter-index {
+    color: #9b0018;
+}
+
+.shutter-status {
+    font-family: var(--font-pixel-sm);
+    font-size: 0.72rem;
+    letter-spacing: 0.26em;
+    color: #ffffff;
+}
+
+.intro-shutter.theme-white .shutter-status {
+    color: #14080a;
+}
+
+/* Glowing seam laser right along split axis */
 .shutter-seam {
     position: absolute;
+    background: #ff1738;
+    box-shadow: 0 0 22px rgba(255, 23, 56, 0.95), 0 0 6px #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 15;
+}
+
+.intro-shutter.mode-vertical .shutter-seam {
     left: 0;
     top: 50%;
     width: 100%;
-    height: 2px;
+    height: 3px;
     transform: translateY(-50%);
-    background: #ff1738;
-    box-shadow: 0 0 18px rgba(255, 23, 56, 0.9);
-    opacity: 0;
-    pointer-events: none;
-    z-index: 13;
+}
+
+.intro-shutter.mode-horizontal .shutter-seam {
+    top: 0;
+    left: 50%;
+    width: 3px;
+    height: 100%;
+    transform: translateX(-50%);
 }
 
 /* Standby state when BACK clicked with no previous external history */
@@ -683,26 +853,39 @@ body.intro-active {
     letter-spacing: 0.16em;
 }
 
-/* Discreet bottom-right skip control */
-.intro-skip {
+/* Discreet bottom-right SFX + SKIP controls */
+.intro-controls-corner {
     position: absolute;
     right: 22px;
     bottom: 20px;
-    z-index: 14;
+    z-index: 16;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.intro-ctrl-btn,
+.intro-skip {
     padding: 0.42rem 0.75rem;
     font-family: var(--font-pixel-sm);
     font-size: 0.64rem;
     letter-spacing: 0.14em;
     color: #ffffff;
-    background: rgba(14, 4, 7, 0.72);
-    border: 1px solid rgba(255, 23, 56, 0.55);
+    background: rgba(14, 4, 7, 0.82);
+    border: 1px solid rgba(255, 23, 56, 0.62);
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
+.intro-ctrl-btn:hover,
 .intro-skip:hover {
     background: #c40020;
     border-color: #ff1738;
+}
+
+.intro-ctrl-btn.is-muted {
+    border-color: rgba(184, 176, 178, 0.45);
+    color: #b8b0b2;
 }
 
 /* Replay intro micro button in portfolio footer */
