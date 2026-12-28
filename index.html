@@ -4,461 +4,472 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dhruv Sain | Portfolio — B.Tech CSE (AI) & Web Developer</title>
+    <title>Dhruv Sain | Portfolio — B.Tech CSE (AI) &amp; Web Developer</title>
     <meta name="description"
-        content="Dhruv Sain — B.Tech CSE (AI) student & aspiring Full Stack Web Developer. Explore my skills, projects, and get in touch.">
+        content="Dhruv Sain — B.Tech CSE (AI) student &amp; Full Stack Web Developer. Tokyo Ghoul inspired monochrome &amp; crimson portfolio with interactive 3D visuals.">
     <meta name="author" content="Dhruv Sain">
-    <meta name="theme-color" content="#050510">
+    <meta name="theme-color" content="#060608" id="meta-theme-color">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060608'/%3E%3Cpolygon points='16,4 28,16 16,28 4,16' fill='%23d90429'/%3E%3C/svg%3E">
 
-    <!-- Preconnect for performance -->
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+JP:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+        rel="stylesheet">
 
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.15.1/devicon.min.css" media="print"
-        onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.15.1/devicon.min.css"
+        media="print" onload="this.media='all'">
     <noscript>
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.15.1/devicon.min.css">
     </noscript>
+
+    <!-- Three.js import map -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+            }
+        }
+    </script>
+
     <link rel="stylesheet" href="style.css">
-
-
 </head>
 
 <body>
-    <!-- Particle Canvas Background -->
-    <canvas id="particle-canvas"></canvas>
+    <!-- Full-Viewport Animated Moving Spider Lily Field Background -->
+    <canvas id="flower-canvas" aria-hidden="true"></canvas>
 
-    <!-- Cursor Trail Canvas -->
-    <canvas id="trail-canvas"></canvas>
+    <!-- Subtle Manga Paper Grain & Vignette -->
+    <div class="ink-grain" aria-hidden="true"></div>
+    <div class="vignette-overlay" aria-hidden="true"></div>
 
-    <!-- Custom Cursor Glow -->
-    <div class="cursor-glow" id="cursor-glow"></div>
+    <!-- Cursor-Following Ink Centipede & Orbiting Flowers Canvas -->
+    <canvas id="centipede-canvas" aria-hidden="true"></canvas>
 
-    <nav class="navbar">
-        <a href="#home" class="logo" id="logo-home" aria-label="Back to top">
-            Dhruv.
+    <!-- Custom Minimal Crosshair Cursor (desktop only) -->
+    <div class="cursor-ring" id="cursor-ring" aria-hidden="true"></div>
+    <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
+
+    <!-- Navigation -->
+    <header class="navbar" id="navbar">
+        <a href="#home" class="logo" id="logo-home" aria-label="Dhruv Sain — Back to top">
+            <span class="logo-mark" aria-hidden="true"></span>
+            <span class="logo-text">DHRUV</span>
+            <span class="logo-jp" lang="ja">彼岸</span>
         </a>
 
-        <!-- Hamburger Menu for Mobile -->
-        <button class="hamburger" id="hamburger" aria-label="Toggle Navigation">
+        <button class="hamburger" id="hamburger" type="button" aria-label="Toggle Navigation" aria-expanded="false"
+            aria-controls="nav-links">
             <span></span>
             <span></span>
             <span></span>
         </button>
 
-        <ul class="nav-links" id="nav-links">
-            <li><a href="#home">Home</a></li>
-            <li><a href="#about">About</a></li>
-            <li><a href="#skills">Skills</a></li>
-            <li><a href="#education">Education</a></li>
-            <li><a href="#projects">Projects</a></li>
-            <li><a href="#contact">Contact</a></li>
-            <li class="nav-theme-item">
-                <span class="nav-toggle-label">Dark</span>
-                <button class="bouncy-toggle checked" id="theme-toggle" role="switch" aria-checked="true"
-                    aria-label="Toggle Dark/Light Mode">
-                    <div class="bouncy-toggle-thumb"></div>
-                    <div class="bouncy-toggle-ripple"></div>
-                </button>
-                <span class="nav-toggle-label">Light</span>
-            </li>
-            <li>
-                <button id="admin-panel-btn" class="admin-nav-btn" aria-label="Open Admin Panel">
-                    <i class="fas fa-lock" id="admin-btn-icon"></i>
-                </button>
-            </li>
-        </ul>
-    </nav>
+        <nav class="nav-links" id="nav-links" aria-label="Primary Navigation">
+            <a href="#about" class="nav-link"><span class="nav-idx">01</span>About</a>
+            <a href="#skills" class="nav-link"><span class="nav-idx">02</span>Skills</a>
+            <a href="#education" class="nav-link"><span class="nav-idx">03</span>Education</a>
+            <a href="#projects" class="nav-link"><span class="nav-idx">04</span>Projects</a>
+            <a href="#contact" class="nav-link"><span class="nav-idx">05</span>Contact</a>
+
+            <button class="theme-switch" id="theme-toggle" type="button" role="switch" aria-checked="false"
+                aria-label="Switch between Dark Mode (white flowers) and Light Mode (red flowers)">
+                <span class="theme-switch-track" aria-hidden="true">
+                    <span class="theme-switch-thumb"></span>
+                </span>
+                <span class="theme-switch-text" id="theme-label">DARK</span>
+            </button>
+        </nav>
+    </header>
 
     <main>
-        <!-- Home Section -->
+        <!-- HERO SECTION -->
         <section id="home" class="hero-section">
-            <div class="hero-inner">
-                <!-- Hero Content -->
+            <div class="hero-jp-strip" aria-hidden="true" lang="ja">東京・彼岸花・白黒紅</div>
+
+            <div class="hero-grid">
                 <div class="hero-content">
-                    <h1 class="editable" data-key="hero.title">Hi, I'm <span class="highlight sparkle-text">Dhruv
-                            Sain</span></h1>
-                    <h2 class="subtitle editable" data-key="hero.subtitle">
-                        <span id="typed-text"></span><span class="typed-cursor">|</span>
-                    </h2>
-                    <div class="hero-info">
-                        <p class="editable" data-key="hero.location"><i class="fas fa-map-marker-alt"></i> Jaipur,
-                            Rajasthan, India</p>
-                        <p class="editable" data-key="hero.email"><i class="fas fa-envelope"></i> dhruvsen681@gmail.com
-                        </p>
+                    <p class="hero-eyebrow">
+                        <span class="eyebrow-slash">//</span>
+                        <span>B.TECH CSE (AI) &mdash; JAIPUR, INDIA</span>
+                    </p>
+
+                    <h1 class="hero-title">
+                        <span class="title-line">DHRUV</span>
+                        <span class="title-line title-accent">SAIN<span class="title-period">.</span></span>
+                    </h1>
+
+                    <p class="hero-subtitle">
+                        <span id="typed-text"></span><span class="typed-cursor" aria-hidden="true">_</span>
+                    </p>
+
+                    <p class="hero-lead">
+                        Turning logic, code, and dark-editorial craft into fast interactive web experiences.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a href="#projects" class="btn btn-primary" id="hero-cta-projects">
+                            <span>VIEW PROJECTS</span>
+                            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a href="#contact" class="btn btn-ghost" id="hero-cta-contact">
+                            <span>CONTACT</span>
+                        </a>
                     </div>
-                    <div class="cta-buttons">
-                        <a href="#projects" class="btn primary magnetic">View My Work</a>
-                        <a href="#contact" class="btn secondary magnetic">Contact Me</a>
+
+                    <div class="hero-meta">
+                        <div class="hero-meta-item">
+                            <span class="meta-label">EMAIL</span>
+                            <a href="mailto:dhruvsen681@gmail.com" class="meta-value">dhruvsen681@gmail.com</a>
+                        </div>
+                        <div class="hero-meta-divider" aria-hidden="true"></div>
+                        <div class="hero-meta-item">
+                            <span class="meta-label">GITHUB</span>
+                            <a href="https://github.com/dhruv0me" target="_blank" rel="noopener noreferrer"
+                                class="meta-value">github.com/dhruv0me</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive 3D Spider Lily & Thorned Halo Stage -->
+                <div class="hero-3d-wrap">
+                    <div class="hero-3d-stage" id="hero-3d-stage" aria-label="Interactive 3D Spider Lily sculpture — drag to rotate">
+                        <span class="frame-tick tick-tl" aria-hidden="true"></span>
+                        <span class="frame-tick tick-tr" aria-hidden="true"></span>
+                        <span class="frame-tick tick-bl" aria-hidden="true"></span>
+                        <span class="frame-tick tick-br" aria-hidden="true"></span>
+
+                        <canvas id="hero-3d-canvas"></canvas>
+
+                        <div class="stage-fallback" id="hero-3d-fallback" aria-hidden="true">
+                            <img src="assets/ghoul-panel.jpg" alt="" class="fallback-dark">
+                            <img src="assets/higanbana-light.jpg" alt="" class="fallback-light">
+                        </div>
+
+                        <div class="stage-hud stage-hud-top">
+                            <span class="hud-tag">3D // HIGANBANA</span>
+                            <span class="hud-tag hud-mode" id="hud-mode-tag">WHITE LILY</span>
+                        </div>
+                        <div class="stage-hud stage-hud-bottom">
+                            <span class="hud-hint"><i class="fas fa-arrows-rotate" aria-hidden="true"></i> DRAG TO ROTATE</span>
+                            <span class="hud-jp" lang="ja">曼珠沙華</span>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <a href="#about" class="scroll-cue" aria-label="Scroll to About section">
+                <span class="scroll-line" aria-hidden="true"></span>
+                <span>SCROLL</span>
+            </a>
         </section>
 
-        <!-- About Section -->
+        <!-- 01 // ABOUT SECTION -->
         <section id="about" class="section reveal-section">
-            <div class="section-header">
-                <h2>About <span class="highlight">Me</span></h2>
-            </div>
-            <div class="about-grid">
-                <div class="about-text card glass-card editable-area">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <p class="editable" data-key="about.p1">I am a second-year B.Tech Computer Science (AI) student
-                        currently exploring full stack web
-                        development. I have a strong foundation in programming fundamentals, object-oriented
-                        programming, and data structures, with hands-on experience in C++ and Python.</p>
-                    <p class="editable" data-key="about.p2">I am actively building my skills through structured learning
-                        and practical experimentation, with
-                        the goal of starting freelance work in web development. I value clean code, continuous learning,
-                        and clear communication, and I am steadily converting theory into practice.</p>
-                </div>
-                <div class="freelance-focus card glass-card">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <h3><i class="fas fa-laptop-code highlight-icon"></i> Freelance Focus</h3>
-                    <ul class="styled-list">
-                        <li>Static websites (HTML/CSS)</li>
-                        <li>Basic interactive websites using JavaScript</li>
-                        <li>Beginner-level web development tasks</li>
-                        <li>Code cleanup and documentation (entry-level)</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <!-- Skills Section -->
-        <section id="skills" class="section alt-bg reveal-section">
-            <div class="section-header">
-                <h2>My <span class="highlight">Skills</span></h2>
-            </div>
-            <div class="skills-interactive">
-                <div class="skill-list">
-                    <button class="skill-btn magnetic" data-icon="devicon-cplusplus-plain" data-name="C++"
-                        data-color="#00599C">C++</button>
-                    <button class="skill-btn magnetic" data-icon="devicon-python-plain" data-name="Python"
-                        data-color="#3776AB">Python</button>
-                    <button class="skill-btn magnetic" data-icon="devicon-html5-plain" data-name="HTML5"
-                        data-color="#E34F26">HTML5</button>
-                    <button class="skill-btn magnetic" data-icon="devicon-css3-plain" data-name="CSS3"
-                        data-color="#1572B6">CSS3</button>
-                    <button class="skill-btn magnetic" data-icon="devicon-javascript-plain" data-name="JavaScript"
-                        data-color="#F7DF1E">JavaScript</button>
-                    <button class="skill-btn magnetic" data-icon="devicon-vscode-plain" data-name="VS Code"
-                        data-color="#007ACC">VS Code</button>
-                    <button class="skill-btn magnetic" data-icon="devicon-github-original" data-name="GitHub"
-                        data-color="#ffffff">GitHub</button>
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-idx">01 // <span lang="ja">自己紹介</span></span>
+                    <h2>ABOUT <span class="accent-text">ME</span></h2>
                 </div>
 
-                <div class="skill-display">
-                    <div class="skill-popup" id="skill-popup">
-                        <i class="fas fa-mouse-pointer" id="skill-popup-icon" style="color: var(--text-secondary);"></i>
-                        <h3 id="skill-popup-name">Click a Skill!</h3>
-                        <div class="pixel-particles"></div>
+                <div class="about-grid">
+                    <!-- Manga Art Panel (swaps Dark / Light) -->
+                    <figure class="art-panel tilt-surface" id="about-art-panel">
+                        <span class="frame-tick tick-tl" aria-hidden="true"></span>
+                        <span class="frame-tick tick-br" aria-hidden="true"></span>
+                        <div class="art-panel-media">
+                            <img src="assets/ghoul-panel.jpg"
+                                alt="Monochrome anime ink illustration with white hair, glowing red eye, geometric halo, and crimson spider lilies"
+                                class="panel-img panel-img-dark" loading="lazy">
+                            <img src="assets/higanbana-light.jpg"
+                                alt="Crimson red spider lily casting ink-grey shadows on stark off-white paper"
+                                class="panel-img panel-img-light" loading="lazy">
+                        </div>
+                        <figcaption class="art-panel-caption">
+                            <span class="caption-code">FIG. 01</span>
+                            <span class="caption-jp" lang="ja">白と紅の境界</span>
+                        </figcaption>
+                    </figure>
+
+                    <!-- Editorial Text Column -->
+                    <div class="about-content">
+                        <div class="manga-panel">
+                            <span class="panel-kicker">PROFILE</span>
+                            <p class="panel-lead">
+                                I am a second-year B.Tech Computer Science (AI) student currently exploring full stack web
+                                development.
+                            </p>
+                            <p>
+                                I have a strong foundation in programming fundamentals, object-oriented programming, and
+                                data structures, with hands-on experience in C++ and Python. I am actively building my
+                                skills through structured learning and practical experimentation, with the goal of
+                                starting freelance work in web development.
+                            </p>
+                            <p>
+                                I value clean code, continuous learning, and clear communication — steadily converting
+                                theory into sharp, working products.
+                            </p>
+                        </div>
+
+                        <div class="manga-panel">
+                            <span class="panel-kicker">FREELANCE FOCUS</span>
+                            <ul class="slash-list">
+                                <li>Static websites (HTML / CSS)</li>
+                                <li>Interactive websites using JavaScript</li>
+                                <li>Beginner-level web development tasks</li>
+                                <li>Code cleanup &amp; documentation (entry-level)</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Education Section -->
+        <!-- 02 // SKILLS SECTION -->
+        <section id="skills" class="section reveal-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-idx">02 // <span lang="ja">技術</span></span>
+                    <h2>MY <span class="accent-text">SKILLS</span></h2>
+                    <p class="section-lead">Select a skill to morph the 3D relic core.</p>
+                </div>
+
+                <div class="skills-grid">
+                    <div class="skill-list" role="tablist" aria-label="Technical Skills">
+                        <button class="skill-btn active" type="button" role="tab" aria-selected="true"
+                            id="skill-cpp" data-icon="devicon-cplusplus-plain" data-name="C++"
+                            data-color="#d90429" data-index="01" data-note="OOP, STL & problem solving">
+                            <span class="skill-idx">01</span>
+                            <span class="skill-label">C++</span>
+                            <i class="devicon-cplusplus-plain skill-mini-icon" aria-hidden="true"></i>
+                        </button>
+                        <button class="skill-btn" type="button" role="tab" aria-selected="false"
+                            id="skill-python" data-icon="devicon-python-plain" data-name="Python"
+                            data-color="#e83f5b" data-index="02" data-note="Scripting, logic & AI foundations">
+                            <span class="skill-idx">02</span>
+                            <span class="skill-label">Python</span>
+                            <i class="devicon-python-plain skill-mini-icon" aria-hidden="true"></i>
+                        </button>
+                        <button class="skill-btn" type="button" role="tab" aria-selected="false"
+                            id="skill-html" data-icon="devicon-html5-plain" data-name="HTML5"
+                            data-color="#ff2a4b" data-index="03" data-note="Semantic structure & accessibility">
+                            <span class="skill-idx">03</span>
+                            <span class="skill-label">HTML5</span>
+                            <i class="devicon-html5-plain skill-mini-icon" aria-hidden="true"></i>
+                        </button>
+                        <button class="skill-btn" type="button" role="tab" aria-selected="false"
+                            id="skill-css" data-icon="devicon-css3-plain" data-name="CSS3"
+                            data-color="#7ee8fa" data-index="04" data-note="Layouts, themes & kinetic styling">
+                            <span class="skill-idx">04</span>
+                            <span class="skill-label">CSS3</span>
+                            <i class="devicon-css3-plain skill-mini-icon" aria-hidden="true"></i>
+                        </button>
+                        <button class="skill-btn" type="button" role="tab" aria-selected="false"
+                            id="skill-js" data-icon="devicon-javascript-plain" data-name="JavaScript"
+                            data-color="#f5f2ed" data-index="05" data-note="DOM, animation & API integration">
+                            <span class="skill-idx">05</span>
+                            <span class="skill-label">JavaScript</span>
+                            <i class="devicon-javascript-plain skill-mini-icon" aria-hidden="true"></i>
+                        </button>
+                        <button class="skill-btn" type="button" role="tab" aria-selected="false"
+                            id="skill-vscode" data-icon="devicon-vscode-plain" data-name="VS Code"
+                            data-color="#58a6ff" data-index="06" data-note="Extensions, debugging & workflow">
+                            <span class="skill-idx">06</span>
+                            <span class="skill-label">VS Code</span>
+                            <i class="devicon-vscode-plain skill-mini-icon" aria-hidden="true"></i>
+                        </button>
+                        <button class="skill-btn" type="button" role="tab" aria-selected="false"
+                            id="skill-github" data-icon="devicon-github-original" data-name="GitHub"
+                            data-color="#c9184a" data-index="07" data-note="Version control & Pages deployment">
+                            <span class="skill-idx">07</span>
+                            <span class="skill-label">GitHub</span>
+                            <i class="devicon-github-original skill-mini-icon" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <!-- Interactive 3D Skill Relic Viewport -->
+                    <div class="skill-stage" id="skill-3d-stage">
+                        <span class="frame-tick tick-tl" aria-hidden="true"></span>
+                        <span class="frame-tick tick-tr" aria-hidden="true"></span>
+                        <span class="frame-tick tick-bl" aria-hidden="true"></span>
+                        <span class="frame-tick tick-br" aria-hidden="true"></span>
+
+                        <canvas id="skill-3d-canvas" aria-label="Interactive 3D geometric relic"></canvas>
+
+                        <div class="skill-readout" id="skill-readout">
+                            <div class="skill-readout-top">
+                                <span id="skill-popup-index">01 / 07</span>
+                                <span class="hud-hint">DRAG CORE</span>
+                            </div>
+                            <div class="skill-readout-main">
+                                <i class="devicon-cplusplus-plain" id="skill-popup-icon" aria-hidden="true"></i>
+                                <div>
+                                    <h3 id="skill-popup-name">C++</h3>
+                                    <p id="skill-popup-note">OOP, STL &amp; problem solving</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 03 // EDUCATION SECTION -->
         <section id="education" class="section reveal-section">
-            <div class="section-header">
-                <h2><span class="highlight">Education</span></h2>
-            </div>
-            <div class="education-grid">
-                <div class="education-info card glass-card">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <div class="timeline-item">
-                        <div class="timeline-dot"></div>
-                        <h3>B.Tech in Computer Science Engineering (AI)</h3>
-                        <p class="institution"><i class="fas fa-university"></i> Anand International Engineering College
-                        </p>
-                        <p class="date"><i class="fas fa-calendar-alt"></i> 2nd Year &mdash; 4th Semester</p>
-                    </div>
-                    <h3 class="mt-2"><i class="fas fa-star highlight-icon"></i> Strong Subjects</h3>
-                    <div class="tags">
-                        <span class="tag">Object-Oriented Programming</span>
-                        <span class="tag">Data Structures &amp; Algorithms</span>
-                        <span class="tag">Python Programming</span>
-                    </div>
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-idx">03 // <span lang="ja">学歴</span></span>
+                    <h2><span class="accent-text">EDUCATION</span></h2>
                 </div>
-                <div class="education-stats card glass-card">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <h3><i class="fas fa-chart-line highlight-icon"></i> Academic Snapshot</h3>
-                    <div class="stat-grid">
-                        <div class="stat-item">
-                            <span class="stat-number">2nd</span>
-                            <span class="stat-label">Year</span>
+
+                <div class="education-grid">
+                    <div class="manga-panel">
+                        <span class="panel-kicker">DEGREE TIMELINE</span>
+                        <div class="timeline-entry">
+                            <span class="timeline-marker" aria-hidden="true"></span>
+                            <h3>B.Tech in Computer Science Engineering (AI)</h3>
+                            <p class="institution">
+                                <i class="fas fa-university" aria-hidden="true"></i>
+                                Anand International Engineering College
+                            </p>
+                            <p class="date">
+                                <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                                2nd Year &mdash; 4th Semester
+                            </p>
                         </div>
-                        <div class="stat-item">
-                            <span class="stat-number">4th</span>
-                            <span class="stat-label">Semester</span>
+
+                        <div class="edu-subjects">
+                            <span class="panel-kicker">STRONG SUBJECTS</span>
+                            <div class="tags">
+                                <span class="tag">Object-Oriented Programming</span>
+                                <span class="tag">Data Structures &amp; Algorithms</span>
+                                <span class="tag">Python Programming</span>
+                            </div>
                         </div>
-                        <div class="stat-item">
-                            <span class="stat-number">CSE</span>
-                            <span class="stat-label">Branch</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-number">AI</span>
-                            <span class="stat-label">Specialisation</span>
+                    </div>
+
+                    <div class="manga-panel stats-panel">
+                        <span class="panel-kicker">ACADEMIC SNAPSHOT</span>
+                        <div class="stat-grid">
+                            <div class="stat-item">
+                                <span class="stat-number">2ND</span>
+                                <span class="stat-label">Year</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">4TH</span>
+                                <span class="stat-label">Semester</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">CSE</span>
+                                <span class="stat-label">Branch</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">AI</span>
+                                <span class="stat-label">Specialisation</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Projects Section -->
-        <section id="projects" class="section alt-bg reveal-section">
-            <div class="section-header">
-                <h2>My <span class="highlight">Projects</span></h2>
-                <p>Explore my recent work</p>
-            </div>
-            <div class="projects-grid" id="projects-grid">
-                <!-- Cards are generated by JS -->
+        <!-- 04 // PROJECTS SECTION -->
+        <section id="projects" class="section reveal-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-idx">04 // <span lang="ja">作品</span></span>
+                    <h2>MY <span class="accent-text">PROJECTS</span></h2>
+                    <p class="section-lead">Selected builds &amp; visual experiments.</p>
+                </div>
+
+                <div class="projects-grid" id="projects-grid">
+                    <!-- Rendered safely via JS -->
+                </div>
             </div>
         </section>
 
-        <!-- Contact Section -->
-        <section id="contact" class="section alt-bg text-center reveal-section">
-            <div class="section-header">
-                <h2>Get In <span class="highlight">Touch</span></h2>
-                <p>Feel free to reach out for freelance work or collaborations!</p>
-            </div>
-            <div class="contact-cards">
-                <a href="mailto:dhruvsen681@gmail.com" class="contact-card card glass-card hover-effect">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <i class="fas fa-envelope fa-2x highlight-icon"></i>
-                    <h3>Email</h3>
-                    <p>dhruvsen681@gmail.com</p>
-                </a>
-                <a href="https://github.com/dhruv0me" target="_blank" class="contact-card card glass-card hover-effect">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <i class="fab fa-github fa-2x highlight-icon"></i>
-                    <h3>GitHub</h3>
-                    <p>github.com/dhruv0me</p>
-                </a>
-                <div class="contact-card card glass-card hover-effect">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <i class="fas fa-map-marker-alt fa-2x highlight-icon"></i>
-                    <h3>Location</h3>
-                    <p>Jaipur, Rajasthan</p>
+        <!-- 05 // CONTACT SECTION -->
+        <section id="contact" class="section reveal-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-idx">05 // <span lang="ja">連絡</span></span>
+                    <h2>GET IN <span class="accent-text">TOUCH</span></h2>
+                    <p class="section-lead">Open for freelance builds, collaborations, and interesting ideas.</p>
                 </div>
-            </div>
 
-            <div class="contact-form-wrapper">
-                <form id="contact-form" class="contact-form card glass-card">
-                    <div class="glow-border"></div>
-                    <div class="shimmer"></div>
-                    <div class="form-group">
-                        <label for="contact-name">Name</label>
-                        <input type="text" id="contact-name" class="form-input" placeholder="John Doe" required>
+                <div class="contact-layout">
+                    <div class="contact-cards">
+                        <a href="mailto:dhruvsen681@gmail.com" class="contact-card manga-panel">
+                            <span class="contact-idx">01</span>
+                            <i class="fas fa-envelope" aria-hidden="true"></i>
+                            <h3>EMAIL</h3>
+                            <p>dhruvsen681@gmail.com</p>
+                        </a>
+                        <a href="https://github.com/dhruv0me" target="_blank" rel="noopener noreferrer"
+                            class="contact-card manga-panel">
+                            <span class="contact-idx">02</span>
+                            <i class="fab fa-github" aria-hidden="true"></i>
+                            <h3>GITHUB</h3>
+                            <p>github.com/dhruv0me</p>
+                        </a>
+                        <div class="contact-card manga-panel">
+                            <span class="contact-idx">03</span>
+                            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                            <h3>LOCATION</h3>
+                            <p>Jaipur, Rajasthan, India</p>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label for="contact-email">Email</label>
-                        <input type="email" id="contact-email" class="form-input" placeholder="john@example.com"
-                            required>
-                    </div>
-                    <div class="form-group">
-                        <label for="contact-message">Message</label>
-                        <textarea id="contact-message" class="form-input" placeholder="Hello..." required></textarea>
-                    </div>
-                    <button type="submit" class="btn primary magnetic submit-btn" id="contact-submit">
-                        <span>Send Message</span> <i class="fas fa-paper-plane" style="margin-left:8px;"></i>
-                    </button>
-                    <div id="contact-status" class="form-status"></div>
-                </form>
+
+                    <form id="contact-form" class="contact-form manga-panel">
+                        <span class="panel-kicker">SEND A MESSAGE</span>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="contact-name">NAME</label>
+                                <input type="text" id="contact-name" class="form-input" placeholder="Your name"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label for="contact-email">EMAIL</label>
+                                <input type="email" id="contact-email" class="form-input"
+                                    placeholder="you@example.com" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="contact-message">MESSAGE</label>
+                            <textarea id="contact-message" class="form-input" placeholder="Tell me about your project..."
+                                rows="4" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary submit-btn" id="contact-submit">
+                            <span>SEND MESSAGE</span>
+                            <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                        </button>
+                        <p id="contact-status" class="form-status" role="status" aria-live="polite"></p>
+                    </form>
+                </div>
             </div>
         </section>
     </main>
 
-
-
-    <footer>
-        <p>&copy; 2026 Dhruv Sain. All rights reserved.</p>
+    <footer class="footer">
+        <div class="container footer-inner">
+            <p class="footer-copy">&copy; 2026 Dhruv Sain</p>
+            <p class="footer-jp" lang="ja">白黒と紅の花 — 東京喰種スタイル</p>
+            <a href="#home" class="footer-top" id="footer-top">BACK TO TOP <i class="fas fa-arrow-up"
+                    aria-hidden="true"></i></a>
+        </div>
     </footer>
 
-    <!-- ===== ADMIN PANEL MODAL ===== -->
-    <div class="admin-panel-overlay" id="admin-panel-overlay" role="dialog" aria-modal="true" aria-label="Admin Panel">
-        <div class="admin-panel-modal" id="admin-panel-modal">
-            <!-- Close button -->
-            <button class="admin-panel-close" id="admin-panel-close" aria-label="Close">&times;</button>
-
-            <!-- Header -->
-            <div class="admin-panel-header">
-                <div class="panel-icon">
-                    <i class="fas fa-shield-alt"></i>
-                </div>
-                <div>
-                    <h3>Admin Panel</h3>
-                    <p id="admin-panel-subtitle">Sign in to manage your portfolio</p>
-                </div>
-            </div>
-
-            <!-- LOGIN FORM -->
-            <div id="admin-login-section">
-                <form class="admin-login-form" id="admin-login-form" autocomplete="off">
-                    <div class="admin-input-group">
-                        <i class="fas fa-user"></i>
-                        <input class="admin-input" id="admin-id-input" type="text" placeholder="Admin ID"
-                            autocomplete="off" required>
-                    </div>
-                    <div class="admin-input-group">
-                        <i class="fas fa-key"></i>
-                        <input class="admin-input" id="admin-pass-input" type="password" placeholder="Password"
-                            autocomplete="off" required>
-                    </div>
-                    <p class="admin-login-error" id="admin-login-error"></p>
-                    <button type="submit" class="admin-login-btn">Sign In &rarr;</button>
-                </form>
-            </div>
-
-            <!-- CONTROLS (shown after login) -->
-            <div class="admin-controls" id="admin-controls">
-
-                <p class="admin-section-title">Site Controls</p>
-
-                <!-- Edit Mode Toggle -->
-                <div class="admin-toggle-row">
-                    <div class="admin-toggle-info">
-                        <i class="fas fa-pen"></i>
-                        <div class="admin-toggle-text">
-                            <strong>Edit Mode</strong>
-                            <span>Click text to edit content</span>
-                        </div>
-                    </div>
-                    <div class="bouncy-toggle-wrap" id="editmode-toggle-wrap">
-                        <button class="bouncy-toggle" id="editmode-bouncy-toggle" role="switch" aria-checked="false"
-                            aria-label="Toggle Edit Mode">
-                            <div class="bouncy-toggle-thumb"></div>
-                            <div class="bouncy-toggle-ripple"></div>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Admin Plan Toggle -->
-                <div class="admin-toggle-row">
-                    <div class="admin-toggle-info">
-                        <i class="fas fa-crown"></i>
-                        <div class="admin-toggle-text">
-                            <strong>Admin Plan</strong>
-                            <span class="admin-plan-badge" id="admin-plan-badge">Basic</span>
-                        </div>
-                    </div>
-                    <div class="bouncy-toggle-wrap" id="plan-toggle-wrap">
-                        <button class="bouncy-toggle" id="plan-bouncy-toggle" role="switch" aria-checked="false"
-                            aria-label="Toggle Admin Plan">
-                            <div class="bouncy-toggle-thumb"></div>
-                            <div class="bouncy-toggle-ripple"></div>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Divider -->
-                <div class="admin-divider"></div>
-
-                <!-- Project Manager -->
-                <div class="admin-proj-section" id="admin-proj-section">
-                    <p class="admin-proj-title"><i class="fas fa-images"
-                            style="margin-right:0.4rem;color:var(--accent-color)"></i>Manage Projects</p>
-                    <div class="admin-proj-list" id="admin-proj-list"></div>
-                    <button class="admin-add-proj-btn" id="admin-add-proj-btn">
-                        <i class="fas fa-plus"></i> Add Project
-                    </button>
-                </div>
-
-                <!-- Project Edit Sub-panel (overlays controls) -->
-                <div class="proj-edit-modal" id="proj-edit-modal">
-                    <div class="proj-edit-modal-header">
-                        <h4 id="proj-edit-modal-title">Edit Project</h4>
-                        <button class="proj-edit-back" id="proj-edit-back"><i class="fas fa-arrow-left"></i>
-                            Back</button>
-                    </div>
-                    <!-- Image Upload -->
-                    <div>
-                        <span class="proj-input-label">Project Image</span>
-                        <div class="proj-img-upload-area" id="proj-img-upload-area">
-                            <img class="proj-img-preview" id="proj-img-preview" src="" alt="Preview">
-                            <label class="proj-img-upload-label" for="proj-img-file">
-                                <i class="fas fa-cloud-upload-alt"></i>
-                                <span>Click or drag to upload</span>
-                                <span style="font-size:0.65rem;opacity:0.6">JPG, PNG, WebP, GIF</span>
-                            </label>
-                            <input type="file" class="proj-img-file-input" id="proj-img-file" accept="image/*">
-                        </div>
-                    </div>
-                    <!-- Title -->
-                    <div>
-                        <span class="proj-input-label">Project Title</span>
-                        <input type="text" class="proj-input-field" id="proj-title-input"
-                            placeholder="e.g. My Portfolio">
-                    </div>
-                    <!-- Category -->
-                    <div>
-                        <span class="proj-input-label">Category</span>
-                        <input type="text" class="proj-input-field" id="proj-cat-input" placeholder="e.g. Web Dev">
-                    </div>
-                    <!-- URL -->
-                    <div>
-                        <span class="proj-input-label">Project URL <span
-                                style="opacity:0.5;font-size:0.65rem">(optional)</span></span>
-                        <input type="url" class="proj-input-field" id="proj-url-input" placeholder="https://...">
-                    </div>
-                    <button class="proj-save-btn" id="proj-save-btn">Save Project</button>
-                </div>
-
-                <!-- Logout -->
-                <button class="admin-logout-btn" id="admin-logout-btn">
-                    <i class="fas fa-sign-out-alt"></i> Logout
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===== PUBLIC BGM FLOATING PLAYER ===== -->
-    <div class="bgm-player" id="bgm-player">
-        <button class="bgm-fab" id="bgm-fab" aria-label="Background Music">
-            <i class="fas fa-music" id="bgm-fab-icon"></i>
-            <div class="bgm-fab-bars" id="bgm-fab-bars">
-                <span></span><span></span><span></span><span></span>
-            </div>
-        </button>
-        <div class="bgm-tray" id="bgm-tray">
-            <div class="bgm-tray-top">
-                <div class="bgm-tray-info">
-                    <i class="fas fa-headphones"></i>
-                    <span>Background Music</span>
-                </div>
-                <div class="bouncy-toggle-wrap">
-                    <button class="bouncy-toggle" id="bgm-bouncy-toggle" role="switch" aria-checked="false"
-                        aria-label="Toggle Background Music">
-                        <div class="bouncy-toggle-thumb"></div>
-                        <div class="bouncy-toggle-ripple"></div>
-                    </button>
-                </div>
-            </div>
-            <div class="bgm-volume-row">
-                <i class="fas fa-volume-down"></i>
-                <input type="range" class="admin-volume-slider" id="bgm-volume" min="0" max="100" value="50">
-                <i class="fas fa-volume-up"></i>
-            </div>
-        </div>
-    </div>
-
-    <!-- Hidden audio element for BGM -->
-    <audio id="bgm-audio" loop preload="none">
-        <source src="bgm.mp3" type="audio/mpeg">
-    </audio>
+    <div class="nav-overlay" id="nav-overlay" aria-hidden="true"></div>
 
     <script src="script.js" defer></script>
+    <script src="centipede.js" defer></script>
+    <script type="module" src="scene3d.js"></script>
 </body>
 
 </html>
