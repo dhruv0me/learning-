@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+JP:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+JP:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Syne:wght@600;700;800&display=swap"
         rel="stylesheet">
 
     <!-- Icons -->
@@ -38,10 +38,127 @@
         }
     </script>
 
+    <!-- GSAP for coordinated intro timeline (graceful native fallback included in intro.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="intro.css">
 </head>
 
-<body>
+<body class="intro-active">
+    <!-- ==========================================================
+         CINEMATIC CRT BOOT INTRO (Storyboard 1–5)
+         ========================================================== -->
+    <div class="crt-intro" id="crt-intro" role="dialog" aria-modal="true" aria-label="Portfolio Boot Sequence">
+        <!-- Layer 1: Pure White Background + Deep Red Technical Grid -->
+        <div class="intro-grid-stage" id="intro-grid-stage">
+            <div class="intro-grid-lines" id="intro-grid-lines"></div>
+            <div class="intro-grid-vignette" aria-hidden="true"></div>
+            <div class="signal-line signal-h sl-1" aria-hidden="true"></div>
+            <div class="signal-line signal-h sl-2" aria-hidden="true"></div>
+            <div class="signal-line signal-v sv-1" aria-hidden="true"></div>
+            <div class="signal-line signal-v sv-2" aria-hidden="true"></div>
+            <canvas id="intro-fx-canvas" aria-hidden="true"></canvas>
+
+            <span class="intro-corner-tag tag-tl">SYS // BOOT_SEQ_04</span>
+            <span class="intro-corner-tag tag-tr">CRT :: 60HZ // RED_GRID</span>
+            <span class="intro-corner-tag tag-bl">DHRUV_SAIN // PORTFOLIO</span>
+        </div>
+
+        <!-- Layer 2: Emerging Anime Character Canvas (independent hair/cloak/body motion) -->
+        <div class="intro-char-wrap" id="intro-char-wrap" aria-hidden="true">
+            <canvas id="intro-char-canvas" width="666" height="576"></canvas>
+        </div>
+
+        <!-- Layer 3: Drifting Realistic White Smoke -->
+        <canvas id="intro-smoke-canvas" aria-hidden="true"></canvas>
+
+        <!-- Layer 4: Futuristic Semi-Transparent Red & Black HUD Panel -->
+        <div class="intro-hud-wrap">
+            <div class="intro-hud" id="intro-hud">
+                <div class="hud-glass" aria-hidden="true"></div>
+
+                <!-- Precision Chamfered SVG Border & Circuit Traces (Storyboard 5) -->
+                <svg class="hud-frame-svg" viewBox="0 0 1000 380" preserveAspectRatio="none" aria-hidden="true">
+                    <!-- Extending upper-right & lower-left circuit lines -->
+                    <polyline class="hud-circuit" points="760,34 815,12 955,12" />
+                    <circle class="hud-node" cx="962" cy="12" r="4" />
+                    <polyline class="hud-circuit" points="865,26 910,26 926,18" />
+                    <circle class="hud-node" cx="858" cy="26" r="3" />
+                    <polyline class="hud-circuit" points="235,346 185,368 78,368" />
+                    <circle class="hud-node" cx="72" cy="368" r="4" />
+                    <line class="hud-circuit" x1="28" y1="154" x2="72" y2="154" />
+                    <line class="hud-circuit" x1="928" y1="226" x2="972" y2="226" />
+
+                    <!-- Outer illuminated chamfered HUD frame -->
+                    <polygon class="hud-border-path"
+                        points="76,40 340,40 356,28 644,28 660,40 924,40 962,78 962,302 924,340 660,340 644,352 356,352 340,340 76,340 38,302 38,78" />
+                    <polygon class="hud-border-inner"
+                        points="84,50 916,50 950,84 950,296 916,330 84,330 50,296 50,84" />
+
+                    <!-- Top & bottom bright red indicator tabs -->
+                    <polygon class="hud-bar-accent" points="424,22 576,22 564,38 436,38" />
+                    <polygon class="hud-bar-accent" points="448,342 552,342 544,356 456,356" />
+
+                    <!-- Top-left diagonal slash detail -->
+                    <polygon class="hud-slash" points="92,62 106,62 94,80 80,80" />
+                    <polygon class="hud-slash" points="116,62 130,62 118,80 104,80" />
+                    <polygon class="hud-slash" points="140,62 154,62 142,80 128,80" />
+
+                    <!-- Side dot-matrix accents -->
+                    <circle class="hud-dot" cx="68" cy="244" r="2.6" />
+                    <circle class="hud-dot" cx="78" cy="244" r="2.6" />
+                    <circle class="hud-dot" cx="68" cy="256" r="2.6" />
+                    <circle class="hud-dot" cx="78" cy="256" r="2.6" />
+                    <circle class="hud-dot" cx="68" cy="268" r="2.6" />
+                    <circle class="hud-dot" cx="78" cy="268" r="2.6" />
+
+                    <circle class="hud-dot" cx="922" cy="112" r="2.6" />
+                    <circle class="hud-dot" cx="932" cy="112" r="2.6" />
+                    <circle class="hud-dot" cx="922" cy="124" r="2.6" />
+                    <circle class="hud-dot" cx="932" cy="124" r="2.6" />
+                    <circle class="hud-dot" cx="922" cy="136" r="2.6" />
+                    <circle class="hud-dot" cx="932" cy="136" r="2.6" />
+
+                    <!-- Subtle lower-left technical dash bar -->
+                    <rect class="hud-bar-accent" x="108" y="314" width="38" height="4" />
+                    <rect class="hud-dot" x="154" y="314" width="12" height="4" />
+                </svg>
+
+                <!-- Pixelated Heading -->
+                <div class="intro-title-wrap" id="intro-title-wrap">
+                    <h2 class="intro-title" id="intro-title" data-text="PORTFOLIO">PORTFOLIO</h2>
+                </div>
+
+                <!-- Horizontal Navigation Options -->
+                <div class="intro-actions" id="intro-actions">
+                    <button type="button" class="hud-btn hud-btn-primary" id="intro-enter-btn">ENTER</button>
+                    <button type="button" class="hud-btn hud-btn-secondary" id="intro-back-btn">BACK</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Layer 5: Global CRT Scanlines, Noise & Signal Tear Bar -->
+        <div class="intro-crt-overlay" aria-hidden="true"></div>
+        <div class="intro-glitch-bar" id="intro-glitch-bar" aria-hidden="true"></div>
+
+        <!-- Layer 6: Four Alternating Split-Screen Shutters (Black/White/Black/White) -->
+        <div class="intro-shutter" id="intro-shutter" aria-hidden="true">
+            <div class="shutter-half shutter-top" id="shutter-top"></div>
+            <div class="shutter-half shutter-bottom" id="shutter-bottom"></div>
+            <div class="shutter-seam" id="shutter-seam"></div>
+        </div>
+
+        <!-- Standby Screen (when BACK clicked with no previous external page) -->
+        <div class="intro-standby" id="intro-standby" aria-live="polite">
+            <p class="standby-code">SIGNAL STANDBY</p>
+            <p class="standby-sub">CRT INTERFACE PAUSED</p>
+            <button type="button" class="hud-btn hud-btn-primary" id="intro-reboot-btn">REBOOT</button>
+        </div>
+
+        <button type="button" class="intro-skip" id="intro-skip-btn" aria-label="Skip opening animation">SKIP</button>
+    </div>
+
     <!-- Full-Viewport Animated Moving Spider Lily Field Background -->
     <canvas id="flower-canvas" aria-hidden="true"></canvas>
 
@@ -460,13 +577,17 @@
         <div class="container footer-inner">
             <p class="footer-copy">&copy; 2026 Dhruv Sain</p>
             <p class="footer-jp" lang="ja">白黒と紅の花 — 東京喰種スタイル</p>
-            <a href="#home" class="footer-top" id="footer-top">BACK TO TOP <i class="fas fa-arrow-up"
-                    aria-hidden="true"></i></a>
+            <div style="display:flex;align-items:center;gap:1rem;">
+                <button type="button" class="footer-replay-btn" id="replay-intro-btn">REPLAY INTRO</button>
+                <a href="#home" class="footer-top" id="footer-top">BACK TO TOP <i class="fas fa-arrow-up"
+                        aria-hidden="true"></i></a>
+            </div>
         </div>
     </footer>
 
     <div class="nav-overlay" id="nav-overlay" aria-hidden="true"></div>
 
+    <script src="intro.js" defer></script>
     <script src="script.js" defer></script>
     <script src="centipede.js" defer></script>
     <script type="module" src="scene3d.js"></script>

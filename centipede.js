@@ -1,14 +1,13 @@
 /* ==========================================================
-   30FPS ANIMATED CENTIPEDE CUSTOM CURSOR (ムカデ)
-   - Uses 30-frame motion-interpolated sprite sheets (6x5 grid):
-       assets/centipede-sheet-dark.png   (dark mode)
-       assets/centipede-sheet-light.png  (light mode)
-   - 1.0s seamless loop @ 30fps (zero mirror flips / jumps)
-   - Frame-rate-independent lerp + follow-the-leader chain
-   - Subtle perpendicular sine-wave undulation even when slow
-   - Each slice orients toward the segment ahead of it so the
-     head always points in the direction of movement
-   - Transparent canvas, pointer-events: none, high z-index
+   LIQUID-SMOOTH SNAKE-PHYSICS 30FPS CENTIPEDE CURSOR (ムカデ)
+   - Smooth critically-damped velocity steering on head (no snaps!)
+   - Second-order arc-length constrained chain with 2 relaxation
+     passes so body segments glide cleanly along the exact curve
+     the head swept — true snake locomotion
+   - Traveling perpendicular sinusoidal wave even at low speed
+   - 30-frame motion-interpolated sprite sheets (6x5 @ 30fps)
+   - Automatically matches pure-white CRT intro (dark ink sheet)
+     and switches smoothly to portfolio theme after ENTER
    ========================================================== */
 
 (function () {
@@ -22,18 +21,20 @@
     const CONFIG = {
         darkSheet: 'assets/centipede-sheet-dark.png',
         lightSheet: 'assets/centipede-sheet-light.png',
-        frameCols: 6,          // 6 columns x 5 rows = 30 frames (672x840)
+        frameCols: 6,
         frameRows: 5,
-        frameCount: 30,        // Seamless 1.0s slither cycle
-        frameFps: 30,          // True 30fps interpolated animation
-        nodeCount: 16,         // Segmented chain resolution (head -> tail)
-        segmentLen: 7.4,       // Distance between chain nodes (~111px total length)
-        spriteWidth: 82,       // Rendered width of each slice band across body
-        headLerp: 0.42,        // Smooth head responsiveness (at 60Hz ref)
-        followLerp: 0.72,      // Follow-the-leader tightening (at 60Hz ref)
-        waveAmp: 2.2,          // Perpendicular sine-wave undulation (px)
-        waveFreq: 8.4,         // Wave speed (radians/sec)
-        wavePhaseStep: 0.52    // Spatial phase offset per segment
+        frameCount: 30,
+        frameFps: 30,
+        nodeCount: 18,          // Denser chain = silkier organic curves!
+        segmentLen: 6.4,        // ~109px total coiled length
+        spriteWidth: 80,
+        headSpring: 48,         // Smooth spring acceleration toward pointer
+        headDamping: 11.2,      // Critically damped (zero robotic overshoot/jitter)
+        turnSmoothing: 10.5,    // Liquid heading rotation speed (rad/sec)
+        waveAmpBase: 1.85,      // Gentle continuous lateral wave (even when slow)
+        waveAmpSpeed: 0.14,     // Subtle boost when gliding faster
+        waveFreq: 7.4,          // Smooth traveling sine speed (rad/sec)
+        wavePhaseStep: 0.44     // Spatial wave phase per segment
     };
 
     let width = window.innerWidth;
@@ -62,11 +63,13 @@
     const startY = height * 0.46;
     const nodes = Array.from({ length: CONFIG.nodeCount }, (_, i) => ({
         x: startX - i * CONFIG.segmentLen,
-        y: startY + Math.sin(i * 0.5) * 3,
+        y: startY + Math.sin(i * 0.45) * 4,
         angle: 0
     }));
 
+    const headVel = { x: 0, y: 0 };
     const mouse = { x: startX, y: startY, hasMoved: false, down: false };
+
     window.addEventListener('mousemove', (e) => {
         mouse.x = e.clientX;
         mouse.y = e.clientY;
@@ -76,10 +79,9 @@
     window.addEventListener('mouseup', () => { mouse.down = false; }, { passive: true });
 
     let elapsed = 0;
+    let wavePhase = 0;
     let lastTimestamp = performance.now();
     let rafId = 0;
-    let lastHeadX = startX;
-    let lastHeadY = startY;
 
     function lerpAngle(current, target, t) {
         let diff = target - current;
@@ -88,69 +90,84 @@
         return current + diff * t;
     }
 
-    // Frame-rate-independent lerp factor scaled to a 60fps reference
-    function dtLerp(factorAt60, dt) {
-        return 1 - Math.pow(1 - factorAt60, dt * 60);
+    // Use sumi-ink centipede on pure-white CRT intro screen, white ink on dark standby screen,
+    // and match active portfolio theme after ENTER
+    function shouldUseLightSheet() {
+        const standby = document.getElementById('intro-standby');
+        if (standby && standby.classList.contains('open')) return false;
+        if (document.body.classList.contains('intro-active')) return true;
+        return document.body.classList.contains('light-theme');
     }
 
     function render(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+        const dt = Math.min(0.033, Math.max(0.001, (now - lastTimestamp) / 1000));
         lastTimestamp = now;
         elapsed += dt;
 
-        const isLight = document.body.classList.contains('light-theme');
+        const isLight = shouldUseLightSheet();
         const sheet = isLight ? lightSheet : darkSheet;
 
         ctx.clearRect(0, 0, width, height);
 
-        // Smooth continuous 30fps frame index (loops seamlessly 0..29)
         const frameIdx = Math.floor(elapsed * CONFIG.frameFps) % CONFIG.frameCount;
         const col = frameIdx % CONFIG.frameCols;
         const row = Math.floor(frameIdx / CONFIG.frameCols);
 
-        // Autonomous gentle figure-8 glide before user first moves mouse
+        // Autonomous smooth Lissajous curve before first pointer movement
         let targetX = mouse.x;
         let targetY = mouse.y;
         if (!mouse.hasMoved) {
-            targetX = width * 0.45 + Math.cos(elapsed * 0.9) * (width * 0.14);
-            targetY = height * 0.46 + Math.sin(elapsed * 1.8) * (height * 0.1);
+            targetX = width * 0.5 + Math.cos(elapsed * 0.85) * (width * 0.16);
+            targetY = height * 0.46 + Math.sin(elapsed * 1.7) * (height * 0.11);
         }
 
-        // 1. Lerp head toward cursor
+        // 1. Critically-damped spring-steering head (liquid-smooth acceleration & deceleration)
         const head = nodes[0];
-        const headK = dtLerp(mouse.hasMoved ? CONFIG.headLerp : 0.14, dt);
-        head.x += (targetX - head.x) * headK;
-        head.y += (targetY - head.y) * headK;
+        const dx = targetX - head.x;
+        const dy = targetY - head.y;
+        const ax = dx * CONFIG.headSpring - headVel.x * CONFIG.headDamping;
+        const ay = dy * CONFIG.headSpring - headVel.y * CONFIG.headDamping;
+        headVel.x += ax * dt;
+        headVel.y += ay * dt;
+        head.x += headVel.x * dt;
+        head.y += headVel.y * dt;
 
-        const hdx = head.x - lastHeadX;
-        const hdy = head.y - lastHeadY;
-        const speed = Math.hypot(hdx, hdy) / (dt * 60);
-        lastHeadX = head.x;
-        lastHeadY = head.y;
+        const speed = Math.hypot(headVel.x, headVel.y);
+        // Smooth wave phase advances continuously (faster when gliding quickly, gentle idle sway)
+        wavePhase += dt * (CONFIG.waveFreq * 0.65 + Math.min(7.5, speed * 0.015));
 
-        if (speed > 0.18) {
-            head.angle = lerpAngle(head.angle, Math.atan2(hdy, hdx), dtLerp(0.34, dt));
+        if (speed > 8) {
+            const desiredAngle = Math.atan2(headVel.y, headVel.x);
+            const turnT = 1 - Math.exp(-CONFIG.turnSmoothing * dt);
+            head.angle = lerpAngle(head.angle, desiredAngle, turnT);
         }
 
-        // 2. Follow-the-leader chain physics + orient each segment toward node ahead
-        const followK = dtLerp(CONFIG.followLerp, dt);
-        const angleK = dtLerp(0.55, dt);
+        // 2. Two-pass arc-length-constrained snake chain relaxation (zero bunching or jitter!)
+        const segLen = CONFIG.segmentLen;
+        for (let pass = 0; pass < 2; pass++) {
+            for (let i = 1; i < nodes.length; i++) {
+                const prev = nodes[i - 1];
+                const curr = nodes[i];
+                const sx = prev.x - curr.x;
+                const sy = prev.y - curr.y;
+                const d = Math.hypot(sx, sy) || 0.0001;
+                // Strictly maintain exact curve length between consecutive nodes
+                const diff = (d - segLen) / d;
+                curr.x += sx * diff;
+                curr.y += sy * diff;
+            }
+        }
+
+        // 3. Orient every segment smoothly along the tangent pointing to the segment ahead
+        const angleT = 1 - Math.exp(-18 * dt);
         for (let i = 1; i < nodes.length; i++) {
             const prev = nodes[i - 1];
             const curr = nodes[i];
-            const dx = prev.x - curr.x;
-            const dy = prev.y - curr.y;
-            const angle = Math.atan2(dy, dx);
-
-            const goalX = prev.x - Math.cos(angle) * CONFIG.segmentLen;
-            const goalY = prev.y - Math.sin(angle) * CONFIG.segmentLen;
-
-            curr.x += (goalX - curr.x) * followK;
-            curr.y += (goalY - curr.y) * followK;
-            curr.angle = lerpAngle(curr.angle, angle, angleK);
+            const targetA = Math.atan2(prev.y - curr.y, prev.x - curr.x);
+            curr.angle = lerpAngle(curr.angle, targetA, angleT);
         }
 
-        // 3. Draw active 30fps interpolated sprite sliced across the chain
+        // 4. Render 30fps sprite frame warped along chain with traveling perpendicular sine wave
         if (sheet.complete && sheet.naturalWidth > 0) {
             const frameW = sheet.naturalWidth / CONFIG.frameCols;
             const frameH = sheet.naturalHeight / CONFIG.frameRows;
@@ -160,13 +177,15 @@
 
             const clickScale = mouse.down ? 0.92 : 1;
             const drawW = CONFIG.spriteWidth * clickScale;
-            const drawSliceH = CONFIG.segmentLen * 1.4; // Overlap prevents hairline seams
-            const amp = CONFIG.waveAmp * (speed > 1 ? 1.15 : 0.85);
+            const drawSliceH = segLen * 1.48; // Seamless band overlap
+            const waveAmp = CONFIG.waveAmpBase + Math.min(2.6, speed * 0.006 * CONFIG.waveAmpSpeed * 12);
 
             for (let i = nodes.length - 1; i >= 0; i--) {
                 const n = nodes[i];
-                const taperEnv = Math.sin((i / (nodes.length - 1)) * Math.PI);
-                const wave = Math.sin(elapsed * CONFIG.waveFreq - i * CONFIG.wavePhaseStep) * amp * (0.3 + taperEnv * 0.7);
+                const u = i / (nodes.length - 1);
+                // Smooth envelope keeps head tip locked cleanly on pointer while body undulates like a snake
+                const env = Math.pow(Math.sin(u * Math.PI), 0.78);
+                const wave = Math.sin(wavePhase - i * CONFIG.wavePhaseStep) * waveAmp * env;
                 const perpX = -Math.sin(n.angle) * wave;
                 const perpY = Math.cos(n.angle) * wave;
 
@@ -176,16 +195,16 @@
 
                 ctx.drawImage(
                     sheet,
-                    srcX, srcY + i * srcSliceH, frameW, srcSliceH + 0.8,
+                    srcX, srcY + i * srcSliceH, frameW, srcSliceH + 0.9,
                     -drawW * 0.5, -drawSliceH * 0.5, drawW, drawSliceH
                 );
                 ctx.restore();
             }
         }
 
-        // 4. Tiny crimson precision click dot right at the true pointer coordinate
+        // 5. Crisp precision crimson dot at true pointer coordinate
         if (mouse.hasMoved) {
-            ctx.fillStyle = isLight ? '#b8001f' : '#ff1e42';
+            ctx.fillStyle = isLight ? '#c40020' : '#ff1738';
             ctx.beginPath();
             ctx.arc(mouse.x, mouse.y, mouse.down ? 3.2 : 1.9, 0, Math.PI * 2);
             ctx.fill();

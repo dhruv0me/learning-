@@ -112,21 +112,23 @@
             //   'right' = head at right (horizontal sprite, rotates 0deg)
             spriteFacing: 'up',
 
-            // Follow-the-leader chain physics (frame-rate independent @ 60Hz ref)
-            nodeCount: 16,         // Number of segments from head to tail
-            segmentLen: 7.4,       // Spacing between consecutive nodes (px)
-            spriteWidth: 86,       // Drawn width across body (px)
-            headLerp: 0.42,        // How tightly the head follows the mouse (0.05..1)
-            followLerp: 0.72,      // How tightly each body segment follows the one ahead
+            // Follow-the-leader critically-damped snake physics
+            nodeCount: 18,         // Denser chain = silkier organic curves
+            segmentLen: 6.4,       // Spacing between consecutive nodes (px)
+            spriteWidth: 82,       // Drawn width across body (px)
+            headSpring: 48,        // Spring pull toward pointer
+            headDamping: 11.2,     // Critically damped (zero overshoot/jitter)
+            turnSmoothing: 10.5,   // Liquid heading turn speed (rad/sec)
 
             // Subtle perpendicular sine-wave undulation
-            waveAmp: 2.4,          // Lateral slither amplitude (px)
-            waveFreq: 8.4,         // Wave speed (radians/sec)
-            wavePhaseStep: 0.52,   // Wave phase offset between neighboring nodes
+            waveAmpBase: 1.85,     // Gentle continuous wave even when slow
+            waveAmpSpeed: 0.14,    // Subtle boost when gliding faster
+            waveFreq: 7.4,         // Wave speed (radians/sec)
+            wavePhaseStep: 0.44,   // Wave phase offset between neighboring nodes
 
             // Optional tiny pinpoint dot at exact mouse position for click accuracy
             showClickDot: true,
-            clickDotColor: '#ff1e42'
+            clickDotColor: '#ff1738'
         };
 
         (function initCentipedeCursor() {
@@ -162,10 +164,11 @@
             const startY = height * 0.5;
             const nodes = Array.from({ length: CONFIG.nodeCount }, (_, i) => ({
                 x: startX - i * CONFIG.segmentLen,
-                y: startY,
+                y: startY + Math.sin(i * 0.45) * 4,
                 angle: 0
             }));
 
+            const headVel = { x: 0, y: 0 };
             const mouse = { x: startX, y: startY, hasMoved: false, down: false };
             window.addEventListener('mousemove', (e) => {
                 mouse.x = e.clientX;
@@ -182,18 +185,13 @@
                 return current + diff * t;
             }
 
-            function dtLerp(factorAt60, dt) {
-                return 1 - Math.pow(1 - factorAt60, dt * 60);
-            }
-
             const facingOffset = CONFIG.spriteFacing === 'up' ? Math.PI / 2 : 0;
             let elapsed = 0;
+            let wavePhase = 0;
             let lastTime = performance.now();
-            let lastHeadX = startX;
-            let lastHeadY = startY;
 
             function animate(now) {
-                const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+                const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
                 lastTime = now;
                 elapsed += dt;
 
@@ -203,44 +201,51 @@
                 const col = frameIdx % CONFIG.frameCols;
                 const row = Math.floor(frameIdx / CONFIG.frameCols);
 
-                const tx = mouse.hasMoved ? mouse.x : width * 0.5 + Math.cos(elapsed * 0.9) * 140;
-                const ty = mouse.hasMoved ? mouse.y : height * 0.5 + Math.sin(elapsed * 1.8) * 80;
+                const tx = mouse.hasMoved ? mouse.x : width * 0.5 + Math.cos(elapsed * 0.85) * 140;
+                const ty = mouse.hasMoved ? mouse.y : height * 0.5 + Math.sin(elapsed * 1.7) * 80;
 
-                // 1. Lerp head toward mouse & point head in movement direction
+                // 1. Critically-damped spring-steering head
                 const head = nodes[0];
-                const headK = dtLerp(mouse.hasMoved ? CONFIG.headLerp : 0.14, dt);
-                head.x += (tx - head.x) * headK;
-                head.y += (ty - head.y) * headK;
+                const dx = tx - head.x;
+                const dy = ty - head.y;
+                const ax = dx * CONFIG.headSpring - headVel.x * CONFIG.headDamping;
+                const ay = dy * CONFIG.headSpring - headVel.y * CONFIG.headDamping;
+                headVel.x += ax * dt;
+                headVel.y += ay * dt;
+                head.x += headVel.x * dt;
+                head.y += headVel.y * dt;
 
-                const hdx = head.x - lastHeadX;
-                const hdy = head.y - lastHeadY;
-                const speed = Math.hypot(hdx, hdy) / (dt * 60);
-                lastHeadX = head.x;
-                lastHeadY = head.y;
+                const speed = Math.hypot(headVel.x, headVel.y);
+                wavePhase += dt * (CONFIG.waveFreq * 0.65 + Math.min(7.5, speed * 0.015));
 
-                if (speed > 0.18) {
-                    head.angle = lerpAngle(head.angle, Math.atan2(hdy, hdx), dtLerp(0.34, dt));
+                if (speed > 8) {
+                    const turnT = 1 - Math.exp(-CONFIG.turnSmoothing * dt);
+                    head.angle = lerpAngle(head.angle, Math.atan2(headVel.y, headVel.x), turnT);
                 }
 
-                // 2. Follow-the-leader chain physics: orient each segment toward the one ahead
-                const followK = dtLerp(CONFIG.followLerp, dt);
-                const angleK = dtLerp(0.55, dt);
+                // 2. Two-pass arc-length constrained snake chain relaxation
+                const segLen = CONFIG.segmentLen;
+                for (let pass = 0; pass < 2; pass++) {
+                    for (let i = 1; i < nodes.length; i++) {
+                        const prev = nodes[i - 1];
+                        const curr = nodes[i];
+                        const sx = prev.x - curr.x;
+                        const sy = prev.y - curr.y;
+                        const d = Math.hypot(sx, sy) || 0.0001;
+                        const diff = (d - segLen) / d;
+                        curr.x += sx * diff;
+                        curr.y += sy * diff;
+                    }
+                }
+
+                const angleT = 1 - Math.exp(-18 * dt);
                 for (let i = 1; i < nodes.length; i++) {
                     const prev = nodes[i - 1];
                     const curr = nodes[i];
-                    const dx = prev.x - curr.x;
-                    const dy = prev.y - curr.y;
-                    const angle = Math.atan2(dy, dx);
-
-                    const goalX = prev.x - Math.cos(angle) * CONFIG.segmentLen;
-                    const goalY = prev.y - Math.sin(angle) * CONFIG.segmentLen;
-
-                    curr.x += (goalX - curr.x) * followK;
-                    curr.y += (goalY - curr.y) * followK;
-                    curr.angle = lerpAngle(curr.angle, angle, angleK);
+                    curr.angle = lerpAngle(curr.angle, Math.atan2(prev.y - curr.y, prev.x - curr.x), angleT);
                 }
 
-                // 3. Draw active 30fps frame sliced across chain with perpendicular sine wave
+                // 3. Draw active 30fps frame sliced across chain with traveling perpendicular sine wave
                 const img = isLightMode ? lightImg : darkImg;
                 if (img.complete && img.naturalWidth > 0) {
                     const frameW = img.naturalWidth / CONFIG.frameCols;
@@ -251,13 +256,14 @@
 
                     const clickScale = mouse.down ? 0.92 : 1;
                     const drawW = CONFIG.spriteWidth * clickScale;
-                    const drawSliceH = CONFIG.segmentLen * 1.4;
-                    const amp = CONFIG.waveAmp * (speed > 1 ? 1.15 : 0.85);
+                    const drawSliceH = segLen * 1.48;
+                    const waveAmp = CONFIG.waveAmpBase + Math.min(2.6, speed * 0.006 * CONFIG.waveAmpSpeed * 12);
 
                     for (let i = nodes.length - 1; i >= 0; i--) {
                         const n = nodes[i];
-                        const env = Math.sin((i / (nodes.length - 1)) * Math.PI);
-                        const wave = Math.sin(elapsed * CONFIG.waveFreq - i * CONFIG.wavePhaseStep) * amp * (0.3 + env * 0.7);
+                        const u = i / (nodes.length - 1);
+                        const env = Math.pow(Math.sin(u * Math.PI), 0.78);
+                        const wave = Math.sin(wavePhase - i * CONFIG.wavePhaseStep) * waveAmp * env;
                         const perpX = -Math.sin(n.angle) * wave;
                         const perpY = Math.cos(n.angle) * wave;
 
@@ -266,7 +272,7 @@
                         ctx.rotate(n.angle + facingOffset);
                         ctx.drawImage(
                             img,
-                            srcX, srcY + i * srcSliceH, frameW, srcSliceH + 0.8,
+                            srcX, srcY + i * srcSliceH, frameW, srcSliceH + 0.9,
                             -drawW * 0.5, -drawSliceH * 0.5, drawW, drawSliceH
                         );
                         ctx.restore();

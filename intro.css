@@ -1,0 +1,769 @@
+/* ==========================================================
+   CRT RETRO-FUTURISTIC BOOT INTRO — STORYBOARD SPEC
+   Palette:
+     - Primary background:   #FFFFFF (pure white)
+     - Grid & tech detail:   Deep red (#9B0018 / #C40020)
+     - Interface panels:     Matte black + dark red glass
+     - Accent lighting:      Bright red (#FF1738) + white
+     - Typography:           White, red, subtle grey
+   ========================================================== */
+
+:root {
+    --crt-white: #ffffff;
+    --crt-red-deep: #9b0018;
+    --crt-red-mid: #c40020;
+    --crt-red-bright: #ff1738;
+    --crt-red-glow: rgba(255, 23, 56, 0.55);
+    --crt-black: #0a0406;
+    --crt-panel-bg: rgba(14, 4, 7, 0.72);
+    --crt-grey: #b8b0b2;
+    --font-pixel: 'Press Start 2P', 'Silkscreen', 'JetBrains Mono', monospace;
+    --font-pixel-sm: 'Silkscreen', 'JetBrains Mono', monospace;
+}
+
+body.intro-active {
+    overflow: hidden;
+}
+
+/* Full-screen coordinated intro root */
+.crt-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    background: #000000;
+    overflow: hidden;
+    user-select: none;
+    transition: opacity 0.45s ease;
+}
+
+.crt-intro.is-exiting {
+    animation: introPixelExit 0.68s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+
+.crt-intro.is-hidden {
+    display: none !important;
+}
+
+@keyframes introPixelExit {
+    0% {
+        opacity: 1;
+        filter: contrast(1) brightness(1);
+        transform: scale(1);
+    }
+    25% {
+        opacity: 1;
+        filter: contrast(1.8) brightness(1.35);
+        transform: scaleX(1.04) skewX(-3deg);
+    }
+    55% {
+        opacity: 0.92;
+        filter: contrast(2.2) brightness(1.8);
+        transform: scaleY(0.06) scaleX(1.12);
+    }
+    100% {
+        opacity: 0;
+        filter: brightness(2.5);
+        transform: scaleY(0.002) scaleX(1.25);
+        pointer-events: none;
+    }
+}
+
+/* ==========================================================
+   LAYER 1: PURE WHITE BACKGROUND + DEEP RED TECHNICAL GRID
+   ========================================================== */
+.intro-grid-stage {
+    position: absolute;
+    inset: 0;
+    background: var(--crt-white);
+    opacity: 0;
+    overflow: hidden;
+}
+
+.intro-grid-lines {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(168, 0, 28, 0.24) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 0, 28, 0.24) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center center;
+    opacity: 0;
+    mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.72) 100%);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+/* Subtle fine sub-grid echoing technical blueprint precision */
+.intro-grid-lines::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(155, 0, 24, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(155, 0, 24, 0.065) 1px, transparent 1px);
+    background-size: 14px 14px;
+}
+
+/* Subtle deep-red edge gradient vignette matching storyboard 2 composition */
+.intro-grid-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 12% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 45%),
+        radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(155, 0, 24, 0.14) 100%);
+}
+
+/* Moving thin red horizontal & vertical technical signal lines */
+.signal-line {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.signal-h {
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent 0%, rgba(196, 0, 32, 0.85) 45%, #ff1738 55%, transparent 100%);
+    box-shadow: 0 0 8px rgba(255, 23, 56, 0.45);
+}
+
+.signal-v {
+    top: 0;
+    width: 1.5px;
+    height: 100%;
+    background: linear-gradient(180deg, transparent 0%, rgba(196, 0, 32, 0.78) 45%, #ff1738 55%, transparent 100%);
+    box-shadow: 0 0 8px rgba(255, 23, 56, 0.4);
+}
+
+.intro-grid-stage.is-online .signal-h.sl-1 {
+    top: 22%;
+    animation: sweepH 5.6s linear infinite;
+}
+
+.intro-grid-stage.is-online .signal-h.sl-2 {
+    top: 71%;
+    animation: sweepH 7.4s 1.8s linear infinite reverse;
+}
+
+.intro-grid-stage.is-online .signal-v.sv-1 {
+    left: 18%;
+    animation: sweepV 6.8s 0.6s linear infinite;
+}
+
+.intro-grid-stage.is-online .signal-v.sv-2 {
+    left: 82%;
+    animation: sweepV 8.2s 2.2s linear infinite reverse;
+}
+
+@keyframes sweepH {
+    0% { transform: translateY(-18vh); opacity: 0; }
+    12% { opacity: 0.7; }
+    88% { opacity: 0.55; }
+    100% { transform: translateY(28vh); opacity: 0; }
+}
+
+@keyframes sweepV {
+    0% { transform: translateX(-16vw); opacity: 0; }
+    14% { opacity: 0.62; }
+    86% { opacity: 0.48; }
+    100% { transform: translateX(16vw); opacity: 0; }
+}
+
+/* Red dust particles & signal noise canvas */
+#intro-fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Subtle corner HUD technical readouts on the white grid */
+.intro-corner-tag {
+    position: absolute;
+    font-family: var(--font-pixel-sm);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    color: var(--crt-red-deep);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.96);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 6;
+    transition: opacity 0.6s ease;
+}
+
+.intro-grid-stage.is-online .intro-corner-tag {
+    opacity: 0.9;
+}
+
+.tag-tl { top: 22px; left: 26px; }
+.tag-tr { top: 22px; right: 26px; }
+.tag-bl { bottom: 22px; left: 26px; }
+
+/* ==========================================================
+   LAYER 2 & 3: CHARACTER EMERGENCE & DRIFTING WHITE SMOKE
+   ========================================================== */
+.intro-char-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 4;
+    transform: translateY(102%);
+    transition: transform 1.05s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+}
+
+.intro-char-wrap.is-emerged {
+    transform: translateY(0%);
+}
+
+#intro-char-canvas {
+    display: block;
+    width: min(78vw, 720px);
+    height: auto;
+    max-height: 88vh;
+    transform-origin: center bottom;
+    filter: drop-shadow(0 18px 36px rgba(10, 4, 6, 0.2));
+}
+
+#intro-smoke-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+}
+
+/* ==========================================================
+   LAYER 4: FUTURISTIC SEMI-TRANSPARENT RED & BLACK HUD PANEL
+   Faithfully matches Storyboard 5 composition
+   ========================================================== */
+.intro-hud-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1.5rem 4.8rem;
+    z-index: 7;
+    pointer-events: none;
+}
+
+.intro-hud {
+    position: relative;
+    width: min(92vw, 900px);
+    min-height: clamp(230px, 34vw, 320px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1.3rem, 3vw, 2.3rem);
+    padding: clamp(2.1rem, 4.5vw, 3.2rem) clamp(1.4rem, 4vw, 3.5rem);
+    opacity: 0;
+    transform: scaleX(0.06) scaleY(0.18);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.intro-hud.is-interactive {
+    pointer-events: auto;
+}
+
+/* Matte black + dark red semi-transparent glass backing (character stays visible!) */
+.hud-glass {
+    position: absolute;
+    inset: 12px 16px;
+    background: linear-gradient(180deg, rgba(16, 4, 7, 0.78) 0%, rgba(10, 2, 4, 0.66) 55%, rgba(28, 4, 9, 0.74) 100%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 26px, 100% calc(100% - 26px), calc(100% - 26px) 100%, 26px 100%, 0 calc(100% - 26px), 0 26px);
+    z-index: 0;
+    overflow: hidden;
+    box-shadow:
+        0 0 38px rgba(196, 0, 32, 0.32),
+        inset 0 0 42px rgba(155, 0, 24, 0.34);
+}
+
+/* Internal horizontal CRT scanlines inside the glass panel */
+.hud-glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.045) 0px,
+        rgba(255, 255, 255, 0.045) 1px,
+        transparent 1px,
+        transparent 4px
+    );
+    pointer-events: none;
+    animation: hudScanShift 6s linear infinite;
+}
+
+/* Soft sweeping highlight bar inside panel */
+.hud-glass::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 28%;
+    top: -30%;
+    background: linear-gradient(180deg, transparent, rgba(255, 23, 56, 0.09), transparent);
+    pointer-events: none;
+    animation: hudBeam 4.4s linear infinite;
+}
+
+@keyframes hudScanShift {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 40px; }
+}
+
+@keyframes hudBeam {
+    0% { top: -30%; }
+    100% { top: 110%; }
+}
+
+/* SVG illuminated chamfered HUD frame + extending circuit lines */
+.hud-frame-svg {
+    position: absolute;
+    inset: -26px -34px;
+    width: calc(100% + 68px);
+    height: calc(100% + 52px);
+    pointer-events: none;
+    z-index: 2;
+    filter: drop-shadow(0 0 10px rgba(255, 23, 56, 0.65));
+}
+
+.hud-border-path {
+    fill: none;
+    stroke: #ff1738;
+    stroke-width: 2.6;
+    stroke-linejoin: round;
+}
+
+.hud-border-inner {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.35);
+    stroke-width: 1;
+}
+
+.hud-circuit {
+    fill: none;
+    stroke: #ff1738;
+    stroke-width: 1.6;
+    opacity: 0.9;
+}
+
+.hud-node {
+    fill: #ffffff;
+    stroke: #ff1738;
+    stroke-width: 1.5;
+}
+
+.hud-bar-accent {
+    fill: #ff1738;
+}
+
+.hud-slash {
+    fill: rgba(255, 23, 56, 0.85);
+}
+
+.hud-dot {
+    fill: rgba(255, 255, 255, 0.72);
+}
+
+/* ==========================================================
+   TYPOGRAPHY: PIXELATED "PORTFOLIO" WITH RGB GLITCH
+   ========================================================== */
+.intro-title-wrap {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    opacity: 0;
+}
+
+.intro-title {
+    position: relative;
+    font-family: var(--font-pixel);
+    font-size: clamp(1.9rem, 5.4vw, 4.3rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0.14em;
+    color: #ffffff;
+    text-transform: uppercase;
+    text-shadow:
+        0 0 10px rgba(255, 255, 255, 0.75),
+        0 0 24px rgba(255, 23, 56, 0.72),
+        0 0 42px rgba(155, 0, 24, 0.55);
+    /* Crisp pixelated CRT feel */
+    -webkit-font-smoothing: none;
+    image-rendering: pixelated;
+}
+
+.intro-title::before,
+.intro-title::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.intro-title::before {
+    color: #ff1738;
+    z-index: -1;
+}
+
+.intro-title::after {
+    color: #d6f5ff;
+    z-index: -1;
+}
+
+/* Restrained periodic glitch burst (readable & intentional!) */
+.intro-hud.is-crt-live .intro-title::before {
+    animation: titleGlitchR 4.2s infinite;
+}
+
+.intro-hud.is-crt-live .intro-title::after {
+    animation: titleGlitchW 4.2s infinite;
+}
+
+.intro-hud.is-crt-live .intro-title {
+    animation: titleFlicker 5.5s infinite;
+}
+
+@keyframes titleGlitchR {
+    0%, 88%, 95%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(0 0 0 0); }
+    89% { opacity: 0.85; transform: translate(-4px, 0); clip-path: inset(12% 0 62% 0); }
+    91% { opacity: 0.7; transform: translate(3px, 1px); clip-path: inset(56% 0 18% 0); }
+    93% { opacity: 0.8; transform: translate(-2px, -1px); clip-path: inset(28% 0 44% 0); }
+}
+
+@keyframes titleGlitchW {
+    0%, 88%, 95%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(0 0 0 0); }
+    90% { opacity: 0.65; transform: translate(4px, 0); clip-path: inset(20% 0 54% 0); }
+    92% { opacity: 0.55; transform: translate(-3px, -1px); clip-path: inset(64% 0 12% 0); }
+}
+
+@keyframes titleFlicker {
+    0%, 42%, 44%, 78%, 79.4%, 100% { opacity: 1; }
+    43% { opacity: 0.86; }
+    78.6% { opacity: 0.78; }
+}
+
+/* Digital pixel-reveal bar across text during entrance */
+.intro-title.is-revealing {
+    animation: pixelReveal 0.75s steps(10, end) forwards;
+}
+
+@keyframes pixelReveal {
+    0% {
+        clip-path: inset(0 100% 0 0);
+        filter: brightness(2.2) contrast(1.8);
+    }
+    55% {
+        clip-path: inset(0 18% 0 0);
+        filter: brightness(1.4);
+    }
+    100% {
+        clip-path: inset(0 0 0 0);
+        filter: none;
+    }
+}
+
+/* ==========================================================
+   HUD NAVIGATION BUTTONS: ENTER & BACK
+   ========================================================== */
+.intro-actions {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.9rem, 2.5vw, 1.8rem);
+    opacity: 0;
+}
+
+.hud-btn {
+    position: relative;
+    min-width: clamp(138px, 22vw, 220px);
+    padding: 0.92rem 1.8rem;
+    font-family: var(--font-pixel);
+    font-size: clamp(0.72rem, 1.4vw, 0.95rem);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: rgba(14, 4, 7, 0.8);
+    border: 1.8px solid rgba(255, 255, 255, 0.35);
+    clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+    cursor: pointer;
+    transition: transform 0.16s steps(3, end), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    overflow: hidden;
+}
+
+.hud-btn-primary {
+    border-color: #ff1738;
+    background: rgba(98, 4, 18, 0.72);
+    box-shadow: 0 0 18px rgba(255, 23, 56, 0.45), inset 0 0 14px rgba(255, 23, 56, 0.28);
+}
+
+.hud-btn-secondary {
+    border-color: rgba(184, 176, 178, 0.48);
+    color: #e6dfe1;
+    background: rgba(12, 5, 7, 0.7);
+}
+
+.hud-btn:hover,
+.hud-btn:focus-visible {
+    outline: none;
+    border-color: #ff1738;
+    color: #ffffff;
+    background: rgba(175, 4, 30, 0.86);
+    box-shadow: 0 0 26px rgba(255, 23, 56, 0.78), inset 0 0 18px rgba(255, 255, 255, 0.22);
+    transform: translateX(3px);
+    animation: btnCrtHover 0.28s steps(3, end);
+}
+
+@keyframes btnCrtHover {
+    0% { filter: brightness(1.6) contrast(1.4); transform: translateX(-2px); }
+    45% { filter: brightness(0.9); transform: translateX(4px); }
+    100% { filter: brightness(1); transform: translateX(3px); }
+}
+
+/* ==========================================================
+   LAYER 5: GLOBAL CRT TELEVISION & GLITCH OVERLAY
+   ========================================================== */
+.intro-crt-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0.09) 0px,
+            rgba(0, 0, 0, 0.09) 1px,
+            transparent 1px,
+            transparent 3px
+        );
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+
+.crt-intro.is-crt-live .intro-crt-overlay {
+    opacity: 0.55;
+    animation: crtOverlayFlicker 6.5s infinite;
+}
+
+.intro-crt-overlay::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(155, 0, 24, 0.08) 0.7px, transparent 0.7px);
+    background-size: 4px 4px;
+    opacity: 0.4;
+}
+
+/* Brief horizontal tear band injected occasionally by intro.js */
+.intro-glitch-bar {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 12px;
+    top: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 23, 56, 0.28), rgba(255, 255, 255, 0.35), transparent);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 9;
+}
+
+.intro-glitch-bar.flash {
+    animation: signalTear 0.19s steps(3, end) forwards;
+}
+
+@keyframes signalTear {
+    0% { opacity: 0.9; transform: translateX(-18px) scaleY(1.3); }
+    50% { opacity: 0.75; transform: translateX(22px) scaleY(0.7); }
+    100% { opacity: 0; transform: translateX(0); }
+}
+
+@keyframes crtOverlayFlicker {
+    0%, 24%, 25%, 67%, 68.5%, 100% { opacity: 0.52; }
+    24.4% { opacity: 0.68; }
+    67.8% { opacity: 0.38; }
+}
+
+/* Subtle HUD shake burst triggered sparingly by intro.js */
+.intro-hud.glitch-jolt {
+    animation: hudJolt 0.22s steps(3, end);
+}
+
+@keyframes hudJolt {
+    0% { transform: translate(-5px, 1px) skewX(-1.5deg); }
+    40% { transform: translate(4px, -1px) skewX(1.2deg); }
+    75% { transform: translate(-2px, 0); }
+    100% { transform: translate(0, 0); }
+}
+
+/* ==========================================================
+   LAYER 6: FOUR ALTERNATING SPLIT-SCREEN SHUTTER TRANSITIONS
+   1. Black  2. White  3. Black  4. White (~1s each)
+   ========================================================== */
+.intro-shutter {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+}
+
+.shutter-half {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50.5%;
+    background: #000000;
+    will-change: transform;
+}
+
+.shutter-top { top: 0; }
+.shutter-bottom { bottom: 0; }
+
+/* Brief crisp red/white separation beam right along the split edge */
+.shutter-seam {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    height: 2px;
+    transform: translateY(-50%);
+    background: #ff1738;
+    box-shadow: 0 0 18px rgba(255, 23, 56, 0.9);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 13;
+}
+
+/* Standby state when BACK clicked with no previous external history */
+.intro-standby {
+    position: absolute;
+    inset: 0;
+    background: #070305;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.4rem;
+    z-index: 15;
+    text-align: center;
+    padding: 2rem;
+}
+
+.intro-standby.open {
+    display: flex;
+}
+
+.standby-code {
+    font-family: var(--font-pixel);
+    font-size: clamp(1rem, 2.8vw, 1.8rem);
+    color: #ff1738;
+    letter-spacing: 0.14em;
+    text-shadow: 0 0 18px rgba(255, 23, 56, 0.6);
+}
+
+.standby-sub {
+    font-family: var(--font-pixel-sm);
+    font-size: 0.78rem;
+    color: var(--crt-grey);
+    letter-spacing: 0.16em;
+}
+
+/* Discreet bottom-right skip control */
+.intro-skip {
+    position: absolute;
+    right: 22px;
+    bottom: 20px;
+    z-index: 14;
+    padding: 0.42rem 0.75rem;
+    font-family: var(--font-pixel-sm);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    color: #ffffff;
+    background: rgba(14, 4, 7, 0.72);
+    border: 1px solid rgba(255, 23, 56, 0.55);
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.intro-skip:hover {
+    background: #c40020;
+    border-color: #ff1738;
+}
+
+/* Replay intro micro button in portfolio footer */
+.footer-replay-btn {
+    background: none;
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.footer-replay-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* Ensure centipede cursor sits ABOVE the intro & HUD */
+#centipede-canvas {
+    z-index: 99999 !important;
+}
+
+/* Mobile refinements */
+@media (max-width: 640px) {
+    .hud-frame-svg {
+        inset: -14px -12px;
+        width: calc(100% + 24px);
+        height: calc(100% + 28px);
+    }
+
+    .hud-glass {
+        inset: 8px 6px;
+    }
+
+    .intro-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .hud-btn {
+        width: min(230px, 80%);
+    }
+
+    #intro-char-canvas {
+        width: min(92vw, 440px);
+    }
+
+    .intro-corner-tag {
+        display: none;
+    }
+}
+
+/* Accessibility: Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .crt-intro .shutter-half,
+    .intro-glitch-bar,
+    .hud-glass::before,
+    .hud-glass::after {
+        animation: none !important;
+    }
+}
