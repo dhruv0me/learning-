@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centipede Custom Cursor — Single-File Setup</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060608'/%3E%3Cpolygon points='16,4 28,16 16,28 4,16' fill='%23d90429'/%3E%3C/svg%3E">
+    <style>
+        /* ======================================================
+           HIDE DEFAULT CURSOR (desktop fine pointer only)
+           ====================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100vh;
+            background: #060608;
+            color: #f5f2ed;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            html,
+            body,
+            a,
+            button {
+                cursor: none !important;
+            }
+        }
+
+        /* ======================================================
+           TRANSPARENT CURSOR OVERLAY (doesn't block clicks)
+           ====================================================== */
+        #centipede-cursor-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: transparent;
+            pointer-events: none;
+            z-index: 99999;
+        }
+
+        /* Minimal demo page content (safe to remove when embedding) */
+        .demo {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .demo h1 {
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.65rem;
+        }
+
+        .demo p {
+            color: #9e9790;
+            margin-bottom: 1.5rem;
+        }
+
+        .demo-btn {
+            padding: 0.85rem 1.7rem;
+            background: #d90429;
+            color: #f5f2ed;
+            border: none;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="demo">
+        <div>
+            <h1>Move your mouse</h1>
+            <p>Swap <code>CONFIG.spriteSrc</code> below to use any centipede PNG or sprite sheet.</p>
+            <button type="button" class="demo-btn" id="theme-demo-btn">Toggle Light / Dark</button>
+        </div>
+    </main>
+
+    <!-- Transparent, non-blocking, high z-index cursor canvas -->
+    <canvas id="centipede-cursor-canvas" aria-hidden="true"></canvas>
+
+    <script>
+        /* ======================================================
+           CONFIGURATION — Swap your sprite sheet or PNG here!
+           ====================================================== */
+        const CONFIG = {
+            // Horizontal sprite sheet (frames side-by-side) OR a single PNG (set frameCount: 1)
+            spriteSrc: './assets/centipede-sheet-dark.png',
+            lightSpriteSrc: './assets/centipede-sheet-light.png', // Optional light-bg variant
+            frameCount: 8,         // Number of frames in sprite sheet (use 1 for a single PNG)
+            frameOrder: [0, 1, 2, 3, 2, 1, 4, 5, 6, 5, 7, 3], // Playback sequence
+            frameFps: 8,           // Sprite animation speed (frames per second)
+
+            // Orientation of your image inside each frame:
+            //   'up'    = head at top (vertical sprite, rotates +90deg)
+            //   'right' = head at right (horizontal sprite, rotates 0deg)
+            spriteFacing: 'up',
+
+            // Follow-the-leader chain physics
+            nodeCount: 16,         // Number of segments from head to tail
+            segmentLen: 7.4,       // Spacing between consecutive nodes (px)
+            spriteWidth: 86,       // Drawn width across body (px)
+            headLerp: 0.42,        // How tightly the head follows the mouse (0.05..1)
+            followLerp: 0.72,      // How tightly each body segment follows the one ahead
+
+            // Subtle perpendicular sine-wave undulation
+            waveAmp: 2.4,          // Lateral slither amplitude (px)
+            waveFreq: 0.14,        // Wave speed over time
+            wavePhaseStep: 0.52,   // Wave phase offset between neighboring nodes
+
+            // Optional tiny pinpoint dot at exact mouse position for click accuracy
+            showClickDot: true,
+            clickDotColor: '#ff1e42'
+        };
+
+        (function initCentipedeCursor() {
+            const canvas = document.getElementById('centipede-cursor-canvas');
+            const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+            if (!canvas || !isFinePointer) return;
+
+            const ctx = canvas.getContext('2d');
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let dpr = 1;
+
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                canvas.style.width = `${width}px`;
+                canvas.style.height = `${height}px`;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            resize();
+            window.addEventListener('resize', resize, { passive: true });
+
+            // Load sprites
+            const darkImg = new Image();
+            darkImg.src = CONFIG.spriteSrc;
+            const lightImg = new Image();
+            lightImg.src = CONFIG.lightSpriteSrc || CONFIG.spriteSrc;
+            let isLightMode = false;
+
+            // Segmented node chain (nodes[0] = head)
+            const startX = width * 0.5;
+            const startY = height * 0.5;
+            const nodes = Array.from({ length: CONFIG.nodeCount }, (_, i) => ({
+                x: startX - i * CONFIG.segmentLen,
+                y: startY,
+                angle: 0
+            }));
+
+            const mouse = { x: startX, y: startY, hasMoved: false, down: false };
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+                mouse.hasMoved = true;
+            }, { passive: true });
+            window.addEventListener('mousedown', () => { mouse.down = true; }, { passive: true });
+            window.addEventListener('mouseup', () => { mouse.down = false; }, { passive: true });
+
+            // Smooth shortest-path angle interpolation
+            function lerpAngle(current, target, t) {
+                let diff = target - current;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                return current + diff * t;
+            }
+
+            const facingOffset = CONFIG.spriteFacing === 'up' ? Math.PI / 2 : 0;
+            const order = CONFIG.frameCount > 1 && CONFIG.frameOrder.length
+                ? CONFIG.frameOrder
+                : [0];
+
+            let time = 0;
+            let lastTime = performance.now();
+            let frameTimer = 0;
+            let framePos = 0;
+            let lastHeadX = startX;
+            let lastHeadY = startY;
+
+            function animate(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                time += 1;
+
+                // Advance sprite frame
+                if (CONFIG.frameCount > 1) {
+                    frameTimer += dt;
+                    if (frameTimer >= 1 / CONFIG.frameFps) {
+                        frameTimer %= 1 / CONFIG.frameFps;
+                        framePos = (framePos + 1) % order.length;
+                    }
+                }
+
+                ctx.clearRect(0, 0, width, height);
+
+                // Target position: mouse cursor once moved, smooth figure-8 idle before first move
+                const tx = mouse.hasMoved ? mouse.x : width * 0.5 + Math.cos(time * 0.016) * 140;
+                const ty = mouse.hasMoved ? mouse.y : height * 0.5 + Math.sin(time * 0.032) * 80;
+
+                // 1. Lerp head toward mouse & point head in movement direction
+                const head = nodes[0];
+                head.x += (tx - head.x) * (mouse.hasMoved ? CONFIG.headLerp : 0.14);
+                head.y += (ty - head.y) * (mouse.hasMoved ? CONFIG.headLerp : 0.14);
+
+                const hdx = head.x - lastHeadX;
+                const hdy = head.y - lastHeadY;
+                const speed = Math.hypot(hdx, hdy);
+                lastHeadX = head.x;
+                lastHeadY = head.y;
+
+                if (speed > 0.2) {
+                    head.angle = lerpAngle(head.angle, Math.atan2(hdy, hdx), 0.34);
+                }
+
+                // 2. Follow-the-leader chain physics: orient each segment toward the one ahead
+                for (let i = 1; i < nodes.length; i++) {
+                    const prev = nodes[i - 1];
+                    const curr = nodes[i];
+                    const dx = prev.x - curr.x;
+                    const dy = prev.y - curr.y;
+                    const angle = Math.atan2(dy, dx);
+
+                    const goalX = prev.x - Math.cos(angle) * CONFIG.segmentLen;
+                    const goalY = prev.y - Math.sin(angle) * CONFIG.segmentLen;
+
+                    curr.x += (goalX - curr.x) * CONFIG.followLerp;
+                    curr.y += (goalY - curr.y) * CONFIG.followLerp;
+                    curr.angle = lerpAngle(curr.angle, angle, 0.55);
+                }
+
+                // 3. Draw active sprite sliced across the chain with perpendicular sine-wave undulation
+                const img = isLightMode ? lightImg : darkImg;
+                if (img.complete && img.naturalWidth > 0) {
+                    const frameW = img.naturalWidth / CONFIG.frameCount;
+                    const frameH = img.naturalHeight;
+                    const frameIdx = order[framePos] % CONFIG.frameCount;
+                    const srcX = frameIdx * frameW;
+                    const srcSliceH = frameH / nodes.length;
+
+                    const clickScale = mouse.down ? 0.92 : 1;
+                    const drawW = CONFIG.spriteWidth * clickScale;
+                    const drawSliceH = CONFIG.segmentLen * 1.38;
+                    const amp = CONFIG.waveAmp * (speed > 1 ? 1.15 : 0.85);
+
+                    for (let i = nodes.length - 1; i >= 0; i--) {
+                        const n = nodes[i];
+                        const env = Math.sin((i / (nodes.length - 1)) * Math.PI);
+                        const wave = Math.sin(time * CONFIG.waveFreq - i * CONFIG.wavePhaseStep) * amp * (0.3 + env * 0.7);
+                        const perpX = -Math.sin(n.angle) * wave;
+                        const perpY = Math.cos(n.angle) * wave;
+
+                        ctx.save();
+                        ctx.translate(n.x + perpX, n.y + perpY);
+                        ctx.rotate(n.angle + facingOffset);
+                        ctx.drawImage(
+                            img,
+                            srcX, i * srcSliceH, frameW, srcSliceH + 0.8,
+                            -drawW * 0.5, -drawSliceH * 0.5, drawW, drawSliceH
+                        );
+                        ctx.restore();
+                    }
+                }
+
+                // 4. Tiny click-precision pinpoint at true pointer coordinate
+                if (CONFIG.showClickDot && mouse.hasMoved) {
+                    ctx.fillStyle = CONFIG.clickDotColor;
+                    ctx.beginPath();
+                    ctx.arc(mouse.x, mouse.y, mouse.down ? 3.2 : 1.9, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+
+            // Demo light/dark toggle button
+            const btn = document.getElementById('theme-demo-btn');
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    isLightMode = !isLightMode;
+                    document.body.style.background = isLightMode ? '#f5f2ec' : '#060608';
+                    document.body.style.color = isLightMode ? '#111014' : '#f5f2ed';
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>
