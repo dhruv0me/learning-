@@ -36,8 +36,6 @@
     const shutterA = document.getElementById('shutter-top');
     const shutterB = document.getElementById('shutter-bottom');
     const shutterSeam = document.getElementById('shutter-seam');
-    const shutterLabelA = document.getElementById('shutter-label-a');
-    const shutterLabelB = document.getElementById('shutter-label-b');
     const glitchBar = document.getElementById('intro-glitch-bar');
     const enterBtn = document.getElementById('intro-enter-btn');
     const backBtn = document.getElementById('intro-back-btn');
@@ -477,10 +475,10 @@
     // ==========================================================
     function runFourShutters(onComplete) {
         const steps = [
-            { theme: 'black', dir: 'vertical',   a: 'SYS // INIT',    b: 'AXIS :: Y-SPLIT', nextBg: '#f8f6f4' },
-            { theme: 'white', dir: 'horizontal', a: 'GRID // CALIBR', b: 'AXIS :: X-SPLIT', nextBg: '#050203' },
-            { theme: 'black', dir: 'vertical',   a: 'SIGNAL // LOCK', b: 'AXIS :: Y-SPLIT', nextBg: '#f8f6f4' },
-            { theme: 'white', dir: 'horizontal', a: 'CRT // READY',   b: 'AXIS :: X-SPLIT', nextBg: '#ffffff' }
+            { theme: 'black', dir: 'vertical',   nextBg: '#f8f6f4' },
+            { theme: 'white', dir: 'horizontal', nextBg: '#050203' },
+            { theme: 'black', dir: 'vertical',   nextBg: '#f8f6f4' },
+            { theme: 'white', dir: 'horizontal', nextBg: '#ffffff' }
         ];
         let step = 0;
 
@@ -498,9 +496,6 @@
             shutter.classList.toggle('mode-vertical', !isHoriz);
             shutter.classList.toggle('mode-horizontal', isHoriz);
             shutter.classList.toggle('theme-white', cfg.theme === 'white');
-
-            if (shutterLabelA) shutterLabelA.textContent = cfg.a;
-            if (shutterLabelB) shutterLabelB.textContent = cfg.b;
 
             // Reset blast doors closed
             shutterA.style.transition = 'none';

@@ -180,28 +180,6 @@ body.intro-active {
     z-index: 2;
 }
 
-/* Subtle corner HUD technical readouts on the white grid */
-.intro-corner-tag {
-    position: absolute;
-    font-family: var(--font-pixel-sm);
-    font-size: 0.62rem;
-    letter-spacing: 0.16em;
-    color: var(--crt-red-deep);
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.96);
-    opacity: 0;
-    pointer-events: none;
-    z-index: 6;
-    transition: opacity 0.6s ease;
-}
-
-.intro-grid-stage.is-online .intro-corner-tag {
-    opacity: 0.9;
-}
-
-.tag-tl { top: 22px; left: 26px; }
-.tag-tr { top: 22px; right: 26px; }
-.tag-bl { bottom: 22px; left: 26px; }
-
 /* ==========================================================
    LAYER 2 & 3: CHARACTER EMERGENCE & DRIFTING WHITE SMOKE
    ========================================================== */
@@ -719,19 +697,6 @@ body.intro-active {
 .sb-bl { bottom: 26px; left: 26px; border-width: 0 0 2.5px 2.5px; }
 .sb-br { bottom: 26px; right: 26px; border-width: 0 2.5px 2.5px 0; }
 
-/* Subtle panel edge metadata */
-.shutter-edge-tag {
-    position: absolute;
-    font-family: var(--font-pixel-sm);
-    font-size: 0.68rem;
-    letter-spacing: 0.2em;
-    opacity: 0.82;
-}
-.intro-shutter.mode-vertical .shutter-a .shutter-edge-tag { top: 32px; left: 68px; }
-.intro-shutter.mode-vertical .shutter-b .shutter-edge-tag { bottom: 32px; left: 68px; }
-.intro-shutter.mode-horizontal .shutter-a .shutter-edge-tag { top: 32px; left: 68px; }
-.intro-shutter.mode-horizontal .shutter-b .shutter-edge-tag { bottom: 72px; right: 28px; }
-
 /* Glowing seam laser right along split axis */
 .shutter-seam {
     position: absolute;
@@ -873,10 +838,6 @@ body.intro-active {
 
     #intro-char-canvas {
         width: min(92vw, 440px);
-    }
-
-    .intro-corner-tag {
-        display: none;
     }
 }
 
