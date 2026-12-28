@@ -732,67 +732,6 @@ body.intro-active {
 .intro-shutter.mode-horizontal .shutter-a .shutter-edge-tag { top: 32px; left: 68px; }
 .intro-shutter.mode-horizontal .shutter-b .shutter-edge-tag { bottom: 72px; right: 28px; }
 
-/* Center crosshair + bold step badge ("01 / 04 // BOOT") */
-.shutter-center-hud {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 14;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.95rem 1.85rem;
-    background: rgba(12, 3, 5, 0.92);
-    border: 1.8px solid #ff1738;
-    clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
-    box-shadow: 0 0 28px rgba(255, 23, 56, 0.55);
-    transition: opacity 0.18s ease, transform 0.22s ease;
-}
-
-.intro-shutter.theme-white .shutter-center-hud {
-    background: rgba(255, 255, 255, 0.96);
-    border-color: #9b0018;
-    box-shadow: 0 0 28px rgba(155, 0, 24, 0.35);
-}
-
-.shutter-crosshair {
-    width: 18px;
-    height: 18px;
-    position: relative;
-}
-.shutter-crosshair::before,
-.shutter-crosshair::after {
-    content: '';
-    position: absolute;
-    background: #ff1738;
-}
-.shutter-crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
-.shutter-crosshair::after { left: 8px; top: 0; width: 2px; height: 18px; }
-
-.shutter-index {
-    font-family: var(--font-pixel);
-    font-size: clamp(0.95rem, 2.2vw, 1.45rem);
-    letter-spacing: 0.16em;
-    color: #ff1738;
-}
-
-.intro-shutter.theme-white .shutter-index {
-    color: #9b0018;
-}
-
-.shutter-status {
-    font-family: var(--font-pixel-sm);
-    font-size: 0.72rem;
-    letter-spacing: 0.26em;
-    color: #ffffff;
-}
-
-.intro-shutter.theme-white .shutter-status {
-    color: #14080a;
-}
-
 /* Glowing seam laser right along split axis */
 .shutter-seam {
     position: absolute;

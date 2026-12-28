@@ -36,9 +36,6 @@
     const shutterA = document.getElementById('shutter-top');
     const shutterB = document.getElementById('shutter-bottom');
     const shutterSeam = document.getElementById('shutter-seam');
-    const shutterCenter = document.getElementById('shutter-center-hud');
-    const shutterIndex = document.getElementById('shutter-index');
-    const shutterStatus = document.getElementById('shutter-status');
     const shutterLabelA = document.getElementById('shutter-label-a');
     const shutterLabelB = document.getElementById('shutter-label-b');
     const glitchBar = document.getElementById('intro-glitch-bar');
@@ -480,10 +477,10 @@
     // ==========================================================
     function runFourShutters(onComplete) {
         const steps = [
-            { theme: 'black', dir: 'vertical',   idx: '01 / 04', status: 'BOOT',   a: 'SYS // INIT',      b: 'AXIS :: Y-SPLIT',  nextBg: '#f8f6f4' },
-            { theme: 'white', dir: 'horizontal', idx: '02 / 04', status: 'SYNC',   a: 'GRID // CALIBR',   b: 'AXIS :: X-SPLIT',  nextBg: '#050203' },
-            { theme: 'black', dir: 'vertical',   idx: '03 / 04', status: 'LINK',   a: 'SIGNAL // LOCK',   b: 'AXIS :: Y-SPLIT',  nextBg: '#f8f6f4' },
-            { theme: 'white', dir: 'horizontal', idx: '04 / 04', status: 'ONLINE', a: 'CRT // READY',     b: 'AXIS :: X-SPLIT',  nextBg: '#ffffff' }
+            { theme: 'black', dir: 'vertical',   a: 'SYS // INIT',    b: 'AXIS :: Y-SPLIT', nextBg: '#f8f6f4' },
+            { theme: 'white', dir: 'horizontal', a: 'GRID // CALIBR', b: 'AXIS :: X-SPLIT', nextBg: '#050203' },
+            { theme: 'black', dir: 'vertical',   a: 'SIGNAL // LOCK', b: 'AXIS :: Y-SPLIT', nextBg: '#f8f6f4' },
+            { theme: 'white', dir: 'horizontal', a: 'CRT // READY',   b: 'AXIS :: X-SPLIT', nextBg: '#ffffff' }
         ];
         let step = 0;
 
@@ -502,21 +499,15 @@
             shutter.classList.toggle('mode-horizontal', isHoriz);
             shutter.classList.toggle('theme-white', cfg.theme === 'white');
 
-            if (shutterIndex) shutterIndex.textContent = cfg.idx;
-            if (shutterStatus) shutterStatus.textContent = cfg.status;
             if (shutterLabelA) shutterLabelA.textContent = cfg.a;
             if (shutterLabelB) shutterLabelB.textContent = cfg.b;
 
-            // Reset blast doors closed & centered badge visible
+            // Reset blast doors closed
             shutterA.style.transition = 'none';
             shutterB.style.transition = 'none';
             shutterA.style.transform = isHoriz ? 'translateX(0%)' : 'translateY(0%)';
             shutterB.style.transform = isHoriz ? 'translateX(0%)' : 'translateY(0%)';
             shutterSeam.style.opacity = '0';
-            if (shutterCenter) {
-                shutterCenter.style.opacity = '1';
-                shutterCenter.style.transform = 'translate(-50%, -50%) scale(1)';
-            }
 
             void shutterA.offsetWidth;
 
@@ -525,10 +516,6 @@
                 if (!active) return;
                 shutterSeam.style.opacity = '0.95';
                 crtAudio.playShutter(step);
-                if (shutterCenter) {
-                    shutterCenter.style.opacity = '0';
-                    shutterCenter.style.transform = 'translate(-50%, -50%) scale(1.12)';
-                }
                 after(70, () => {
                     if (!active) return;
                     shutterA.style.transition = 'transform 0.44s cubic-bezier(0.76, 0, 0.24, 1)';
