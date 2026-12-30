@@ -1,9 +1,12 @@
 /* ==========================================================
-   HD SKELETAL CENTIPEDE CURSOR · PERSONAL V1 (LIVE SITE)
-   - Static HD chalk-white / sumi-ink skeletal centipede
-     (assets/centipede-body-dark.png / centipede-body-light.png)
-   - Stretches smoothly behind cursor movement in any direction
-     with gradual back-end shrinking (no internal wiggle/loop)
+   STRAIGHT ELASTIC CENTIPEDE CURSOR · PERSONAL V1 (LIVE SITE)
+   - Dead-straight HD skeletal centipede (zero internal wiggle/animation)
+     (assets/centipede-straight-dark.png / centipede-straight-light.png)
+   - The centipede head IS the cursor (no separate dot to chase)
+   - Elastic TubesCursor-style trail stretches smoothly behind cursor
+     movement in any direction while simultaneously shrinking at the tail
+   - Flowing ink ribbon motion trail behind the centipede
+     (crisp black line on light mode, shadowed crimson-ink line on dark mode)
    - TWO deep crimson flowers independently orbiting its body
      (assets/centipede-flower-hd.png) with curved motion trails
      and gently drifting petals (even when stationary!)
@@ -21,21 +24,18 @@
     const ctx = canvas.getContext('2d');
 
     const CONFIG = {
-        darkBody: 'assets/centipede-body-dark.png',
-        lightBody: 'assets/centipede-body-light.png',
+        darkBody: 'assets/centipede-straight-dark.png',
+        lightBody: 'assets/centipede-straight-light.png',
         flowerSrc: 'assets/centipede-flower-hd.png',
-        frameCols: 6,
-        frameRows: 5,
-        staticFrame: 0,
-        nodeCount: 18,
-        segmentLen: 6.8,
-        maxStretchFactor: 2.6,
-        tailShrinkRest: 0.42,
-        tailShrinkStretch: 0.36,
-        spriteWidth: 84,
-        headSpring: 120,
-        headDamping: 22,
-        turnSmoothing: 16
+        nodeCount: 44,
+        restSegLen: 3.9,
+        spriteWidth: 50,
+        headFollowRate: 30,
+        tailFollowMinRatio: 0.22,
+        turnSmoothing: 20,
+        tailShrinkRest: 0.28,
+        tailShrinkStretch: 0.62,
+        trailMaxPoints: 46
     };
 
     let width = window.innerWidth;
@@ -65,37 +65,62 @@
     const startX = width * 0.48;
     const startY = height * 0.48;
     const nodes = Array.from({ length: CONFIG.nodeCount }, (_, i) => ({
-        x: startX - i * CONFIG.segmentLen,
-        y: startY + Math.sin(i * 0.42) * 3.5,
+        x: startX - i * CONFIG.restSegLen,
+        y: startY,
         angle: 0
     }));
-    for (let i = 1; i < nodes.length; i++) {
-        nodes[i].angle = Math.atan2(nodes[i - 1].y - nodes[i].y, nodes[i - 1].x - nodes[i].x);
+
+    function resetChainAt(x, y, angle) {
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        for (let i = 0; i < nodes.length; i++) {
+            nodes[i].x = x - cosA * i * CONFIG.restSegLen;
+            nodes[i].y = y - sinA * i * CONFIG.restSegLen;
+            nodes[i].angle = angle;
+        }
     }
 
     // Two independent deep crimson flowers with distinct speeds & tilted orbits
     const orbitFlowers = [
-        { angle: 0.3, speed: 1.45, rx: 44, ry: 21, tilt: -0.42, size: 34, rotSpeed: 0.52, selfRot: 0, anchor: 3, trail: [] },
-        { angle: 3.6, speed: -1.12, rx: 52, ry: 25, tilt: 0.38, size: 28, rotSpeed: -0.41, selfRot: 1.2, anchor: 8, trail: [] }
+        { angle: 0.3, speed: 1.45, rx: 44, ry: 21, tilt: -0.42, size: 34, rotSpeed: 0.52, selfRot: 0, anchor: 10, trail: [] },
+        { angle: 3.6, speed: -1.12, rx: 52, ry: 25, tilt: 0.38, size: 28, rotSpeed: -0.41, selfRot: 1.2, anchor: 24, trail: [] }
     ];
 
+    const bodyTrail = [];
+    const bodyTrailAlt = [];
     const petals = [];
-    const headVel = { x: 0, y: 0 };
-    const pointer = { x: startX, y: startY, hasMoved: false, down: false, lastMove: 0 };
 
-    window.addEventListener('mousemove', (e) => {
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
-        pointer.hasMoved = true;
-        pointer.lastMove = performance.now();
+    const pointer = {
+        x: startX,
+        y: startY,
+        prevX: startX,
+        prevY: startY,
+        hasMoved: false,
+        down: false
+    };
+
+    function updatePointer(clientX, clientY) {
+        if (!pointer.hasMoved) {
+            pointer.x = clientX;
+            pointer.y = clientY;
+            pointer.prevX = clientX;
+            pointer.prevY = clientY;
+            pointer.hasMoved = true;
+            resetChainAt(clientX, clientY, 0);
+            return;
+        }
+        pointer.x = clientX;
+        pointer.y = clientY;
+    }
+
+    window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY), { passive: true });
+    window.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        if (t) updatePointer(t.clientX, t.clientY);
     }, { passive: true });
     window.addEventListener('touchmove', (e) => {
         const t = e.touches[0];
-        if (!t) return;
-        pointer.x = t.clientX;
-        pointer.y = t.clientY;
-        pointer.hasMoved = true;
-        pointer.lastMove = performance.now();
+        if (t) updatePointer(t.clientX, t.clientY);
     }, { passive: true });
     window.addEventListener('mousedown', () => { pointer.down = true; }, { passive: true });
     window.addEventListener('mouseup', () => { pointer.down = false; }, { passive: true });
@@ -131,6 +156,53 @@
             life: 1,
             curve: (Math.random() - 0.5) * 0.03
         });
+    }
+
+    function drawCentipedeTrail(trail, isLight, widthMult, alphaMult) {
+        if (trail.length < 2) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < trail.length; i++) {
+            const p0 = trail[i - 1];
+            const p1 = trail[i];
+            const t = i / (trail.length - 1);
+            const a = p1.alpha * t * alphaMult;
+            if (a < 0.01) continue;
+
+            if (isLight) {
+                // Crisp tapering sumi-ink black trail on light backgrounds
+                ctx.strokeStyle = `rgba(10, 8, 12, ${(a * 0.74).toFixed(3)})`;
+                ctx.lineWidth = Math.max(0.6, a * 4.8 * widthMult);
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.stroke();
+            } else {
+                // Dark ink ribbon with subtle ash/crimson sheen so it reads clearly on black
+                ctx.strokeStyle = `rgba(176, 8, 30, ${(a * 0.45).toFixed(3)})`;
+                ctx.lineWidth = Math.max(1.0, a * 5.6 * widthMult);
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(8, 7, 10, ${(a * 0.94).toFixed(3)})`;
+                ctx.lineWidth = Math.max(0.5, a * 2.8 * widthMult);
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(242, 238, 234, ${(a * 0.34).toFixed(3)})`;
+                ctx.lineWidth = Math.max(0.4, a * 1.0 * widthMult);
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
     }
 
     function drawFlower(x, y, scale, size, selfRot, trail) {
@@ -179,60 +251,87 @@
         lastTime = now;
 
         const isLight = shouldUseLightSheet();
-        const bodySheet = isLight ? lightBody : darkBody;
+        const bodyImg = isLight ? lightBody : darkBody;
         ctx.clearRect(0, 0, width, height);
 
-        // 1. Responsive critically-damped spring head locked directly to cursor
+        // 1. The centipede head IS the cursor (zero lag, no dot to chase)
         const head = nodes[0];
+        let pointerSpeed = 0;
         if (pointer.hasMoved) {
-            const ax = (pointer.x - head.x) * CONFIG.headSpring - headVel.x * CONFIG.headDamping;
-            const ay = (pointer.y - head.y) * CONFIG.headSpring - headVel.y * CONFIG.headDamping;
-            headVel.x += ax * dt;
-            headVel.y += ay * dt;
-            head.x += headVel.x * dt;
-            head.y += headVel.y * dt;
-        }
+            const moveDx = pointer.x - pointer.prevX;
+            const moveDy = pointer.y - pointer.prevY;
+            const moveDist = Math.hypot(moveDx, moveDy);
+            pointerSpeed = moveDist / dt;
 
-        const speed = Math.hypot(headVel.x, headVel.y);
+            head.x = pointer.x;
+            head.y = pointer.y;
 
-        // Dynamic velocity-driven stretch (0 at rest -> 1 on fast sweeps in any direction)
-        const targetStretch = Math.min(1, Math.max(0, (speed - 18) / 560));
-        const stretchRate = targetStretch > smoothStretch ? 12.0 : 4.2;
-        smoothStretch += (targetStretch - smoothStretch) * (1 - Math.exp(-stretchRate * dt));
-        if (smoothStretch < 0.002 && speed < 4) smoothStretch = 0;
-
-        if (speed > 8) {
-            head.angle = lerpAngle(head.angle, Math.atan2(headVel.y, headVel.x), 1 - Math.exp(-CONFIG.turnSmoothing * dt));
-        }
-
-        // 2. Kink-free two-pass arc-length chain (stretches cleanly, retracts reliably)
-        const baseSegLen = CONFIG.segmentLen;
-        const targetSegLen = baseSegLen * (1 + smoothStretch * (CONFIG.maxStretchFactor - 1));
-        for (let pass = 0; pass < 2; pass++) {
-            for (let i = 1; i < nodes.length; i++) {
-                const prev = nodes[i - 1];
-                const curr = nodes[i];
-                const sx = prev.x - curr.x;
-                const sy = prev.y - curr.y;
-                const d = Math.hypot(sx, sy) || 0.0001;
-                const diff = (d - targetSegLen) / d;
-                curr.x += sx * diff;
-                curr.y += sy * diff;
+            if (moveDist > 1.2) {
+                const targetAngle = Math.atan2(moveDy, moveDx);
+                head.angle = lerpAngle(head.angle, targetAngle, 1 - Math.exp(-CONFIG.turnSmoothing * dt));
             }
+            pointer.prevX = pointer.x;
+            pointer.prevY = pointer.y;
         }
 
-        const angleT = 1 - Math.exp(-20 * dt);
+        // 2. Elastic TubesCursor-style chain: stretches seamlessly behind cursor
+        //    and contracts cleanly back into a dead-straight pose when stopped
+        let totalLen = 0;
+        const restTotalLen = CONFIG.restSegLen * (nodes.length - 1);
+
         for (let i = 1; i < nodes.length; i++) {
             const prev = nodes[i - 1];
             const curr = nodes[i];
+            const u = i / (nodes.length - 1);
+            const targetX = prev.x - Math.cos(prev.angle) * CONFIG.restSegLen;
+            const targetY = prev.y - Math.sin(prev.angle) * CONFIG.restSegLen;
+            // Tapered follow rate creates true elastic stretching & trailing
+            const followRate = CONFIG.headFollowRate * Math.pow(1 - u * (1 - CONFIG.tailFollowMinRatio), 1.35);
+            const t = 1 - Math.exp(-followRate * dt);
+            curr.x += (targetX - curr.x) * t;
+            curr.y += (targetY - curr.y) * t;
+
             const dx = prev.x - curr.x;
             const dy = prev.y - curr.y;
-            if (dx * dx + dy * dy > 0.25) {
-                curr.angle = lerpAngle(curr.angle, Math.atan2(dy, dx), angleT);
+            const d = Math.hypot(dx, dy);
+            totalLen += d;
+            if (d > 0.6) {
+                curr.angle = lerpAngle(curr.angle, Math.atan2(dy, dx), 1 - Math.exp(-24 * dt));
+            } else {
+                curr.angle = lerpAngle(curr.angle, prev.angle, 1 - Math.exp(-16 * dt));
             }
         }
 
-        // 3. Independent orbiting crimson flowers (continuous even when stationary)
+        const stretchByLen = Math.max(0, (totalLen - restTotalLen) / (restTotalLen * 1.4));
+        const stretchBySpeed = Math.max(0, (pointerSpeed - 120) / 1400);
+        const targetStretch = Math.min(1, Math.max(stretchByLen, stretchBySpeed * 0.85));
+        const stretchRate = targetStretch > smoothStretch ? 10 : 5.5;
+        smoothStretch += (targetStretch - smoothStretch) * (1 - Math.exp(-stretchRate * dt));
+        if (smoothStretch < 0.002 && pointerSpeed < 5) smoothStretch = 0;
+
+        // 3. Record flowing ink trail directly behind the centipede (matching the rose trails)
+        const trailDecay = Math.pow(0.945, dt * 60);
+        if (pointer.hasMoved) {
+            const last = bodyTrail[bodyTrail.length - 1];
+            if (!last || Math.hypot(head.x - last.x, head.y - last.y) > 2.2) {
+                bodyTrail.push({ x: head.x, y: head.y, alpha: 1 });
+                if (bodyTrail.length > CONFIG.trailMaxPoints) bodyTrail.shift();
+
+                // Secondary subtle calligraphic whisper line offset slightly from spine
+                const tailRef = nodes[Math.floor(nodes.length * 0.35)];
+                bodyTrailAlt.push({
+                    x: tailRef.x - Math.sin(tailRef.angle) * 2.5,
+                    y: tailRef.y + Math.cos(tailRef.angle) * 2.5,
+                    alpha: 0.9
+                });
+                if (bodyTrailAlt.length > CONFIG.trailMaxPoints) bodyTrailAlt.shift();
+            }
+        }
+        for (const tp of bodyTrail) tp.alpha *= trailDecay;
+        for (const tp of bodyTrailAlt) tp.alpha *= trailDecay;
+
+        // 4. Independent orbiting crimson flowers (continuous even when stationary)
+        const flowerDecay = Math.pow(0.92, dt * 60);
         const backFlowers = [];
         const frontFlowers = [];
         for (const f of orbitFlowers) {
@@ -251,9 +350,9 @@
             const last = f.trail[f.trail.length - 1];
             if (!last || Math.hypot(fx - last.x, fy - last.y) > 2.4) {
                 f.trail.push({ x: fx, y: fy, alpha: 1 });
-                if (f.trail.length > 13) f.trail.shift();
+                if (f.trail.length > 16) f.trail.shift();
             }
-            for (const tp of f.trail) tp.alpha *= 0.92;
+            for (const tp of f.trail) tp.alpha *= flowerDecay;
 
             if (Math.random() < 0.14) {
                 spawnPetal(fx, fy, -Math.sin(f.angle) * f.speed * 14, Math.cos(f.angle) * f.speed * 10);
@@ -264,7 +363,7 @@
             else frontFlowers.push(drawFn);
         }
 
-        // 4. Curved-motion drifting crimson petals
+        // 5. Curved-motion drifting crimson petals
         for (let i = petals.length - 1; i >= 0; i--) {
             const p = petals[i];
             p.x += p.vx;
@@ -288,15 +387,17 @@
             ctx.restore();
         }
 
+        // Draw centipede ink ribbon trails beneath body & flowers
+        drawCentipedeTrail(bodyTrailAlt, isLight, 0.55, 0.48);
+        drawCentipedeTrail(bodyTrail, isLight, 1.0, 0.95);
+
         backFlowers.forEach((fn) => fn());
 
-        // 5. Render static HD skeletal centipede stretched along trail with gradual tail shrink
-        if (bodySheet.complete && bodySheet.naturalWidth > 0) {
-            const col = CONFIG.staticFrame % CONFIG.frameCols;
-            const row = Math.floor(CONFIG.staticFrame / CONFIG.frameCols);
-            const fw = bodySheet.naturalWidth / CONFIG.frameCols;
-            const fh = bodySheet.naturalHeight / CONFIG.frameRows;
-            const srcSliceH = fh / nodes.length;
+        // 6. Render dead-straight HD skeletal centipede sliced along elastic chain
+        if (bodyImg.complete && bodyImg.naturalWidth > 0) {
+            const nw = bodyImg.naturalWidth;
+            const nh = bodyImg.naturalHeight;
+            const srcSliceH = nh / nodes.length;
             const baseW = CONFIG.spriteWidth * (pointer.down ? 0.93 : 1);
 
             for (let i = nodes.length - 1; i >= 0; i--) {
@@ -304,34 +405,33 @@
                 const u = i / (nodes.length - 1);
                 const neighbor = i > 0 ? nodes[i - 1] : nodes[1];
                 const actualDist = Math.hypot(neighbor.x - n.x, neighbor.y - n.y);
-                const drawSliceH = Math.max(baseSegLen * 1.44, actualDist * 1.42);
                 const widthScale = Math.max(
-                    0.3,
-                    (1 - Math.pow(u, 1.3) * CONFIG.tailShrinkRest) *
-                    (1 - u * smoothStretch * CONFIG.tailShrinkStretch)
+                    0.16,
+                    (1 - Math.pow(u, 1.35) * CONFIG.tailShrinkRest) *
+                    (1 - Math.pow(u, 1.05) * smoothStretch * CONFIG.tailShrinkStretch)
                 );
                 const drawW = baseW * widthScale;
+                const subSteps = i > 0 ? Math.min(4, Math.max(1, Math.ceil(actualDist / 7))) : 1;
+                const drawSliceH = Math.max(CONFIG.restSegLen * 1.48, (actualDist / subSteps) * 1.55);
 
-                ctx.save();
-                ctx.translate(n.x, n.y);
-                ctx.rotate(n.angle + Math.PI / 2);
-                ctx.drawImage(
-                    bodySheet,
-                    col * fw, row * fh + i * srcSliceH, fw, srcSliceH + 1.0,
-                    -drawW * 0.5, -drawSliceH * 0.5, drawW, drawSliceH
-                );
-                ctx.restore();
+                for (let s = 0; s < subSteps; s++) {
+                    const frac = s / subSteps;
+                    const px = n.x + (neighbor.x - n.x) * frac;
+                    const py = n.y + (neighbor.y - n.y) * frac;
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(n.angle + Math.PI / 2);
+                    ctx.drawImage(
+                        bodyImg,
+                        0, i * srcSliceH, nw, srcSliceH + 1.0,
+                        -drawW * 0.5, -drawSliceH * 0.5, drawW, drawSliceH
+                    );
+                    ctx.restore();
+                }
             }
         }
 
         frontFlowers.forEach((fn) => fn());
-
-        if (pointer.hasMoved) {
-            ctx.fillStyle = isLight ? '#c40020' : '#ff1738';
-            ctx.beginPath();
-            ctx.arc(pointer.x, pointer.y, pointer.down ? 3.2 : 1.9, 0, Math.PI * 2);
-            ctx.fill();
-        }
 
         if (!document.hidden) rafId = requestAnimationFrame(render);
     }

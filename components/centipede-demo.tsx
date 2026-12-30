@@ -1,41 +1,54 @@
-import React from "react";
+import React, { useState } from "react";
 import { CentipedeCursor } from "./ui/centipede-cursor";
 
 /**
- * Full-screen dark-fantasy demo for the Interactive Skeletal Centipede Cursor.
- * Pure black (#000000) canvas showcasing the chalk-white skeletal centipede
- * and two independently orbiting deep crimson flowers.
+ * Full-screen TubesCursor-inspired demo for the Straight Elastic Centipede Cursor.
+ * Click anywhere to toggle between Dark (chalk-white bone) and Light (sumi-ink black).
  */
 export function CentipedeDemo() {
+  const [mode, setMode] = useState<"dark" | "light">("dark");
+  const isLight = mode === "light";
+
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-black px-6 text-center text-[#f5f2ed] selection:bg-[#b8001f] selection:text-white">
-      <div className="pointer-events-none z-10 flex max-w-xl flex-col items-center gap-4">
-        <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#b8001f]">
-          Personal Taste &mdash; v1
-        </span>
-        <h1 className="font-serif text-4xl font-semibold tracking-wider text-white sm:text-5xl">
-          Skeletal Centipede
+    <div
+      onClick={() => setMode((m) => (m === "dark" ? "light" : "dark"))}
+      className={`relative flex min-h-screen w-full cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center transition-colors duration-300 ${
+        isLight
+          ? "bg-white text-[#111014] selection:bg-[#111014] selection:text-white"
+          : "bg-black text-[#f5f2ed] selection:bg-[#b8001f] selection:text-white"
+      }`}
+    >
+      <div className="pointer-events-none z-10 flex max-w-xl flex-col items-center gap-3">
+        <h1 className="m-0 select-none text-5xl font-bold uppercase tracking-wider sm:text-7xl">
+          Centipede
         </h1>
-        <p className="max-w-md text-sm leading-relaxed text-neutral-400">
-          Move your cursor or drag on touch to stretch the static chalk-white centipede
-          across the screen with a gradually shrinking tail. Two deep crimson flowers
-          revolve continuously around its spine.
+        <h2 className="m-0 select-none text-3xl font-medium uppercase tracking-[0.2em] text-[#b8001f] sm:text-5xl">
+          Cursor
+        </h2>
+        <p
+          className={`m-0 mt-2 max-w-md select-none text-sm leading-relaxed ${
+            isLight ? "text-neutral-600" : "text-neutral-400"
+          }`}
+        >
+          Click anywhere to switch Light / Dark ink mode. The dead-straight
+          centipede IS the cursor — stretching elastically behind your path with
+          a shrinking tail and flowing ink trail.
         </p>
       </div>
 
       <CentipedeCursor
-        centipedeSrc="/assets/centipede-body-dark.png"
+        centipedeSrc="/assets/centipede-straight-dark.png"
+        centipedeLightSrc="/assets/centipede-straight-light.png"
         flowerSrc="/assets/centipede-flower-hd.png"
-        frameCols={6}
-        frameRows={5}
-        staticFrame={0}
-        segmentCount={18}
-        segmentLength={7.2}
-        maxStretchFactor={2.6}
-        tailShrinkRest={0.42}
-        tailShrinkStretch={0.36}
-        spriteWidth={92}
-        mode="dark"
+        segmentCount={44}
+        segmentLength={3.9}
+        spriteWidth={50}
+        headFollowRate={30}
+        tailFollowMinRatio={0.22}
+        tailShrinkRest={0.28}
+        tailShrinkStretch={0.62}
+        trailMaxPoints={46}
+        mode={mode}
       />
     </div>
   );
