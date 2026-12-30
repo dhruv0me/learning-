@@ -17,8 +17,9 @@ export function CentipedeDemo() {
           Skeletal Centipede
         </h1>
         <p className="max-w-md text-sm leading-relaxed text-neutral-400">
-          Move your cursor or drag on touch to guide the chalk-white centipede.
-          Two deep crimson flowers revolve continuously around its undulating spine.
+          Move your cursor or drag on touch to stretch the static chalk-white centipede
+          across the screen with a gradually shrinking tail. Two deep crimson flowers
+          revolve continuously around its spine.
         </p>
       </div>
 
@@ -27,10 +28,12 @@ export function CentipedeDemo() {
         flowerSrc="/assets/centipede-flower-hd.png"
         frameCols={6}
         frameRows={5}
-        frameCount={30}
-        frameFps={30}
+        staticFrame={0}
         segmentCount={18}
         segmentLength={7.2}
+        maxStretchFactor={2.6}
+        tailShrinkRest={0.42}
+        tailShrinkStretch={0.36}
         spriteWidth={92}
         mode="dark"
       />

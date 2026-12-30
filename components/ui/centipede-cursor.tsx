@@ -10,13 +10,19 @@ export interface CentipedeCursorProps {
   /** Grid dimensions for the sprite sheet (use 1x1 for a static PNG). */
   frameCols?: number;
   frameRows?: number;
-  frameCount?: number;
-  frameFps?: number;
+  /** Fixed sprite frame index to lock the centipede artwork (no internal leg/body wiggle). */
+  staticFrame?: number;
   /** Total number of snake segments from head to tail. */
   segmentCount?: number;
-  /** Arc-length spacing between consecutive segments (px). */
+  /** Resting arc-length spacing between consecutive segments (px). */
   segmentLength?: number;
-  /** Rendered width of the centipede sprite across the chain (px). */
+  /** Maximum stretch multiplier applied to segment spacing during fast sweeps. */
+  maxStretchFactor?: number;
+  /** Gradual width taper toward the tail when at rest (0–1). */
+  tailShrinkRest?: number;
+  /** Additional gradual width taper toward the tail while stretched (0–1). */
+  tailShrinkStretch?: number;
+  /** Rendered width of the centipede head/front across the chain (px). */
   spriteWidth?: number;
   /** Use sumi-ink dark centipede for light backgrounds. */
   mode?: "dark" | "light";
@@ -69,9 +75,10 @@ function lerpAngle(current: number, target: number, t: number): number {
 /**
  * Interactive Skeletal Centipede Cursor · Personal v1
  *
- * Canvas-based dark-fantasy cursor featuring the original chalk-white skeletal
- * centipede moving with critically-damped spring snake physics, plus two deep
- * crimson flowers independently orbiting its body with curved petal trails.
+ * Canvas-based dark-fantasy cursor featuring the static chalk-white skeletal
+ * centipede that stretches smoothly behind pointer movement with gradual
+ * back-end shrinking, plus two deep crimson flowers independently orbiting
+ * its body with curved petal trails.
  */
 export function CentipedeCursor({
   centipedeSrc = "/assets/centipede-body-dark.png",
@@ -79,10 +86,12 @@ export function CentipedeCursor({
   flowerSrc = "/assets/centipede-flower-hd.png",
   frameCols = 6,
   frameRows = 5,
-  frameCount = 30,
-  frameFps = 30,
+  staticFrame = 0,
   segmentCount = 18,
   segmentLength = 7.2,
+  maxStretchFactor = 2.6,
+  tailShrinkRest = 0.42,
+  tailShrinkStretch = 0.36,
   spriteWidth = 92,
   mode = "dark",
   hideDefaultCursor = true,
@@ -138,9 +147,15 @@ export function CentipedeCursor({
 
     const nodes: ChainNode[] = Array.from({ length: segmentCount }, (_, i) => ({
       x: startX - i * segmentLength,
-      y: startY + Math.sin(i * 0.45) * 4,
+      y: startY + Math.sin(i * 0.42) * 3.5,
       angle: 0,
     }));
+    for (let i = 1; i < nodes.length; i++) {
+      nodes[i].angle = Math.atan2(
+        nodes[i - 1].y - nodes[i].y,
+        nodes[i - 1].x - nodes[i].x
+      );
+    }
 
     // Two independent deep crimson flowers with distinct orbits & speeds
     const flowers: OrbitFlower[] = [
@@ -212,8 +227,7 @@ export function CentipedeCursor({
     window.addEventListener("mouseup", handleUp, { passive: true });
     window.addEventListener("touchend", handleUp, { passive: true });
 
-    let elapsed = 0;
-    let wavePhase = 0;
+    let smoothStretch = 0;
     let lastTime = performance.now();
     let rafId = 0;
 
@@ -283,45 +297,39 @@ export function CentipedeCursor({
     };
 
     const render = (now: number) => {
-      const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
-      if (!prefersReducedMotion) elapsed += dt;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Target: follows cursor smoothly; gentle autonomous breathing/slithering when idle
-      const idle = !pointer.active || now - pointer.lastMoveAt > 1800;
-      let targetX = pointer.x;
-      let targetY = pointer.y;
-      if (!pointer.active) {
-        targetX = width * 0.5 + Math.cos(elapsed * 0.72) * Math.min(170, width * 0.16);
-        targetY = height * 0.5 + Math.sin(elapsed * 1.44) * Math.min(100, height * 0.11);
-      } else if (idle && !prefersReducedMotion) {
-        // Subtle living breath/sway around resting pointer
-        targetX += Math.cos(elapsed * 1.2) * 8;
-        targetY += Math.sin(elapsed * 1.7) * 6;
+      // 1. Responsive critically-damped spring head locked directly to cursor
+      const head = nodes[0];
+      if (pointer.active) {
+        const spring = 120;
+        const damping = 22;
+        const ax = (pointer.x - head.x) * spring - headVel.x * damping;
+        const ay = (pointer.y - head.y) * spring - headVel.y * damping;
+        headVel.x += ax * dt;
+        headVel.y += ay * dt;
+        head.x += headVel.x * dt;
+        head.y += headVel.y * dt;
       }
 
-      // 1. Critically-damped spring steering on head
-      const head = nodes[0];
-      const spring = 46;
-      const damping = 11.2;
-      const ax = (targetX - head.x) * spring - headVel.x * damping;
-      const ay = (targetY - head.y) * spring - headVel.y * damping;
-      headVel.x += ax * dt;
-      headVel.y += ay * dt;
-      head.x += headVel.x * dt;
-      head.y += headVel.y * dt;
-
       const speed = Math.hypot(headVel.x, headVel.y);
-      wavePhase += dt * (4.6 + Math.min(6.8, speed * 0.015));
+      const targetStretch = Math.min(1, Math.max(0, (speed - 18) / 560));
+      const stretchRate = targetStretch > smoothStretch ? 12.0 : 4.2;
+      smoothStretch +=
+        (targetStretch - smoothStretch) * (1 - Math.exp(-stretchRate * dt));
+      if (smoothStretch < 0.002 && speed < 4) smoothStretch = 0;
 
-      if (speed > 6) {
-        const turnT = 1 - Math.exp(-10.5 * dt);
+      if (speed > 8) {
+        const turnT = 1 - Math.exp(-16 * dt);
         head.angle = lerpAngle(head.angle, Math.atan2(headVel.y, headVel.x), turnT);
       }
 
-      // 2. Two-pass arc-length-constrained snake chain relaxation
+      // 2. Kink-free two-pass arc-length chain (stretches cleanly, retracts reliably)
+      const targetSegLen =
+        segmentLength * (1 + smoothStretch * (maxStretchFactor - 1));
       for (let pass = 0; pass < 2; pass++) {
         for (let i = 1; i < nodes.length; i++) {
           const prev = nodes[i - 1];
@@ -329,21 +337,21 @@ export function CentipedeCursor({
           const sx = prev.x - curr.x;
           const sy = prev.y - curr.y;
           const d = Math.hypot(sx, sy) || 0.0001;
-          const diff = (d - segmentLength) / d;
+          const diff = (d - targetSegLen) / d;
           curr.x += sx * diff;
           curr.y += sy * diff;
         }
       }
 
-      const angleT = 1 - Math.exp(-18 * dt);
+      const angleT = 1 - Math.exp(-20 * dt);
       for (let i = 1; i < nodes.length; i++) {
         const prev = nodes[i - 1];
         const curr = nodes[i];
-        curr.angle = lerpAngle(
-          curr.angle,
-          Math.atan2(prev.y - curr.y, prev.x - curr.x),
-          angleT
-        );
+        const dx = prev.x - curr.x;
+        const dy = prev.y - curr.y;
+        if (dx * dx + dy * dy > 0.25) {
+          curr.angle = lerpAngle(curr.angle, Math.atan2(dy, dx), angleT);
+        }
       }
 
       // 3. Independent orbital flowers (continue even when cursor is stationary)
@@ -408,37 +416,38 @@ export function CentipedeCursor({
 
       backFlowers.forEach((fn) => fn());
 
-      // 5. Chalk-white skeletal centipede sliced along the snake chain at 30fps
+      // 5. Static chalk-white skeletal centipede stretched along trail with gradual tail shrink
       if (bodyImg.complete && bodyImg.naturalWidth > 0) {
-        const frameIdx =
-          frameCount > 1 ? Math.floor(elapsed * frameFps) % frameCount : 0;
-        const col = frameIdx % frameCols;
-        const row = Math.floor(frameIdx / frameCols);
+        const col = staticFrame % frameCols;
+        const row = Math.floor(staticFrame / frameCols);
         const fw = bodyImg.naturalWidth / frameCols;
         const fh = bodyImg.naturalHeight / frameRows;
         const srcSliceH = fh / nodes.length;
         const scalePulse = pointer.down ? 0.93 : 1;
-        const drawW = spriteWidth * scalePulse;
-        const drawSliceH = segmentLength * 1.48;
-        const waveAmp = 2.0 + Math.min(2.8, speed * 0.008);
+        const baseW = spriteWidth * scalePulse;
 
         for (let i = nodes.length - 1; i >= 0; i--) {
           const n = nodes[i];
           const u = i / (nodes.length - 1);
-          const env = Math.pow(Math.sin(u * Math.PI), 0.78);
-          const wave = Math.sin(wavePhase - i * 0.46) * waveAmp * env;
-          const perpX = -Math.sin(n.angle) * wave;
-          const perpY = Math.cos(n.angle) * wave;
+          const neighbor = i > 0 ? nodes[i - 1] : nodes[1];
+          const actualDist = Math.hypot(neighbor.x - n.x, neighbor.y - n.y);
+          const drawSliceH = Math.max(segmentLength * 1.44, actualDist * 1.42);
+          const widthScale = Math.max(
+            0.3,
+            (1 - Math.pow(u, 1.3) * tailShrinkRest) *
+              (1 - u * smoothStretch * tailShrinkStretch)
+          );
+          const drawW = baseW * widthScale;
 
           ctx.save();
-          ctx.translate(n.x + perpX, n.y + perpY);
+          ctx.translate(n.x, n.y);
           ctx.rotate(n.angle + Math.PI / 2);
           ctx.drawImage(
             bodyImg,
             col * fw,
             row * fh + i * srcSliceH,
             fw,
-            srcSliceH + 0.9,
+            srcSliceH + 1.0,
             -drawW * 0.5,
             -drawSliceH * 0.5,
             drawW,
@@ -496,10 +505,12 @@ export function CentipedeCursor({
     flowerSrc,
     frameCols,
     frameRows,
-    frameCount,
-    frameFps,
+    staticFrame,
     segmentCount,
     segmentLength,
+    maxStretchFactor,
+    tailShrinkRest,
+    tailShrinkStretch,
     spriteWidth,
     mode,
     hideDefaultCursor,

@@ -1,11 +1,12 @@
 /* ==========================================================
    HD SKELETAL CENTIPEDE CURSOR · PERSONAL V1 (LIVE SITE)
-   - Separated HD chalk-white / sumi-ink skeletal centipede
+   - Static HD chalk-white / sumi-ink skeletal centipede
      (assets/centipede-body-dark.png / centipede-body-light.png)
+   - Stretches smoothly behind cursor movement in any direction
+     with gradual back-end shrinking (no internal wiggle/loop)
    - TWO deep crimson flowers independently orbiting its body
      (assets/centipede-flower-hd.png) with curved motion trails
      and gently drifting petals (even when stationary!)
-   - Critically-damped spring steering + 2-pass snake relaxation
    - Full mouse & touch support
    - Auto-switches ink contrast: black on pure-white CRT intro,
      white on dark standby screen, matches theme after ENTER
@@ -25,17 +26,16 @@
         flowerSrc: 'assets/centipede-flower-hd.png',
         frameCols: 6,
         frameRows: 5,
-        frameCount: 30,
-        frameFps: 30,
+        staticFrame: 0,
         nodeCount: 18,
         segmentLen: 6.8,
+        maxStretchFactor: 2.6,
+        tailShrinkRest: 0.42,
+        tailShrinkStretch: 0.36,
         spriteWidth: 84,
-        headSpring: 48,
-        headDamping: 11.2,
-        turnSmoothing: 10.5,
-        waveAmpBase: 1.9,
-        waveFreq: 7.4,
-        wavePhaseStep: 0.45
+        headSpring: 120,
+        headDamping: 22,
+        turnSmoothing: 16
     };
 
     let width = window.innerWidth;
@@ -62,13 +62,16 @@
     lightBody.src = CONFIG.lightBody;
     flowerImg.src = CONFIG.flowerSrc;
 
-    const startX = width * 0.46;
-    const startY = height * 0.46;
+    const startX = width * 0.48;
+    const startY = height * 0.48;
     const nodes = Array.from({ length: CONFIG.nodeCount }, (_, i) => ({
         x: startX - i * CONFIG.segmentLen,
-        y: startY + Math.sin(i * 0.45) * 4,
+        y: startY + Math.sin(i * 0.42) * 3.5,
         angle: 0
     }));
+    for (let i = 1; i < nodes.length; i++) {
+        nodes[i].angle = Math.atan2(nodes[i - 1].y - nodes[i].y, nodes[i - 1].x - nodes[i].x);
+    }
 
     // Two independent deep crimson flowers with distinct speeds & tilted orbits
     const orbitFlowers = [
@@ -97,8 +100,7 @@
     window.addEventListener('mousedown', () => { pointer.down = true; }, { passive: true });
     window.addEventListener('mouseup', () => { pointer.down = false; }, { passive: true });
 
-    let elapsed = 0;
-    let wavePhase = 0;
+    let smoothStretch = 0;
     let lastTime = performance.now();
     let rafId = 0;
 
@@ -173,43 +175,39 @@
     }
 
     function render(now) {
-        const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
         lastTime = now;
-        elapsed += dt;
 
         const isLight = shouldUseLightSheet();
         const bodySheet = isLight ? lightBody : darkBody;
         ctx.clearRect(0, 0, width, height);
 
-        const idle = !pointer.hasMoved || now - pointer.lastMove > 1800;
-        let targetX = pointer.x;
-        let targetY = pointer.y;
-        if (!pointer.hasMoved) {
-            targetX = width * 0.5 + Math.cos(elapsed * 0.78) * (width * 0.15);
-            targetY = height * 0.46 + Math.sin(elapsed * 1.56) * (height * 0.1);
-        } else if (idle) {
-            targetX += Math.cos(elapsed * 1.2) * 7;
-            targetY += Math.sin(elapsed * 1.7) * 5;
+        // 1. Responsive critically-damped spring head locked directly to cursor
+        const head = nodes[0];
+        if (pointer.hasMoved) {
+            const ax = (pointer.x - head.x) * CONFIG.headSpring - headVel.x * CONFIG.headDamping;
+            const ay = (pointer.y - head.y) * CONFIG.headSpring - headVel.y * CONFIG.headDamping;
+            headVel.x += ax * dt;
+            headVel.y += ay * dt;
+            head.x += headVel.x * dt;
+            head.y += headVel.y * dt;
         }
 
-        // 1. Critically-damped spring steering on head
-        const head = nodes[0];
-        const ax = (targetX - head.x) * CONFIG.headSpring - headVel.x * CONFIG.headDamping;
-        const ay = (targetY - head.y) * CONFIG.headSpring - headVel.y * CONFIG.headDamping;
-        headVel.x += ax * dt;
-        headVel.y += ay * dt;
-        head.x += headVel.x * dt;
-        head.y += headVel.y * dt;
-
         const speed = Math.hypot(headVel.x, headVel.y);
-        wavePhase += dt * (4.6 + Math.min(6.8, speed * 0.015));
 
-        if (speed > 6) {
+        // Dynamic velocity-driven stretch (0 at rest -> 1 on fast sweeps in any direction)
+        const targetStretch = Math.min(1, Math.max(0, (speed - 18) / 560));
+        const stretchRate = targetStretch > smoothStretch ? 12.0 : 4.2;
+        smoothStretch += (targetStretch - smoothStretch) * (1 - Math.exp(-stretchRate * dt));
+        if (smoothStretch < 0.002 && speed < 4) smoothStretch = 0;
+
+        if (speed > 8) {
             head.angle = lerpAngle(head.angle, Math.atan2(headVel.y, headVel.x), 1 - Math.exp(-CONFIG.turnSmoothing * dt));
         }
 
-        // 2. Two-pass arc-length snake chain relaxation
-        const segLen = CONFIG.segmentLen;
+        // 2. Kink-free two-pass arc-length chain (stretches cleanly, retracts reliably)
+        const baseSegLen = CONFIG.segmentLen;
+        const targetSegLen = baseSegLen * (1 + smoothStretch * (CONFIG.maxStretchFactor - 1));
         for (let pass = 0; pass < 2; pass++) {
             for (let i = 1; i < nodes.length; i++) {
                 const prev = nodes[i - 1];
@@ -217,17 +215,21 @@
                 const sx = prev.x - curr.x;
                 const sy = prev.y - curr.y;
                 const d = Math.hypot(sx, sy) || 0.0001;
-                const diff = (d - segLen) / d;
+                const diff = (d - targetSegLen) / d;
                 curr.x += sx * diff;
                 curr.y += sy * diff;
             }
         }
 
-        const angleT = 1 - Math.exp(-18 * dt);
+        const angleT = 1 - Math.exp(-20 * dt);
         for (let i = 1; i < nodes.length; i++) {
             const prev = nodes[i - 1];
             const curr = nodes[i];
-            curr.angle = lerpAngle(curr.angle, Math.atan2(prev.y - curr.y, prev.x - curr.x), angleT);
+            const dx = prev.x - curr.x;
+            const dy = prev.y - curr.y;
+            if (dx * dx + dy * dy > 0.25) {
+                curr.angle = lerpAngle(curr.angle, Math.atan2(dy, dx), angleT);
+            }
         }
 
         // 3. Independent orbiting crimson flowers (continuous even when stationary)
@@ -288,32 +290,34 @@
 
         backFlowers.forEach((fn) => fn());
 
-        // 5. Render HD skeletal centipede sliced along chain at 30fps
+        // 5. Render static HD skeletal centipede stretched along trail with gradual tail shrink
         if (bodySheet.complete && bodySheet.naturalWidth > 0) {
-            const frameIdx = Math.floor(elapsed * CONFIG.frameFps) % CONFIG.frameCount;
-            const col = frameIdx % CONFIG.frameCols;
-            const row = Math.floor(frameIdx / CONFIG.frameCols);
+            const col = CONFIG.staticFrame % CONFIG.frameCols;
+            const row = Math.floor(CONFIG.staticFrame / CONFIG.frameCols);
             const fw = bodySheet.naturalWidth / CONFIG.frameCols;
             const fh = bodySheet.naturalHeight / CONFIG.frameRows;
             const srcSliceH = fh / nodes.length;
-            const drawW = CONFIG.spriteWidth * (pointer.down ? 0.93 : 1);
-            const drawSliceH = segLen * 1.48;
-            const waveAmp = CONFIG.waveAmpBase + Math.min(2.6, speed * 0.008);
+            const baseW = CONFIG.spriteWidth * (pointer.down ? 0.93 : 1);
 
             for (let i = nodes.length - 1; i >= 0; i--) {
                 const n = nodes[i];
                 const u = i / (nodes.length - 1);
-                const env = Math.pow(Math.sin(u * Math.PI), 0.78);
-                const wave = Math.sin(wavePhase - i * CONFIG.wavePhaseStep) * waveAmp * env;
-                const perpX = -Math.sin(n.angle) * wave;
-                const perpY = Math.cos(n.angle) * wave;
+                const neighbor = i > 0 ? nodes[i - 1] : nodes[1];
+                const actualDist = Math.hypot(neighbor.x - n.x, neighbor.y - n.y);
+                const drawSliceH = Math.max(baseSegLen * 1.44, actualDist * 1.42);
+                const widthScale = Math.max(
+                    0.3,
+                    (1 - Math.pow(u, 1.3) * CONFIG.tailShrinkRest) *
+                    (1 - u * smoothStretch * CONFIG.tailShrinkStretch)
+                );
+                const drawW = baseW * widthScale;
 
                 ctx.save();
-                ctx.translate(n.x + perpX, n.y + perpY);
+                ctx.translate(n.x, n.y);
                 ctx.rotate(n.angle + Math.PI / 2);
                 ctx.drawImage(
                     bodySheet,
-                    col * fw, row * fh + i * srcSliceH, fw, srcSliceH + 0.9,
+                    col * fw, row * fh + i * srcSliceH, fw, srcSliceH + 1.0,
                     -drawW * 0.5, -drawSliceH * 0.5, drawW, drawSliceH
                 );
                 ctx.restore();
